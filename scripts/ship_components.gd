@@ -43,16 +43,48 @@ static func _dimensions(role: String) -> Vector3:
 		_: return Vector3(4.0, 1.4, 13.0)
 
 static func _hull(parent: Node3D, s: Vector3, mat: Material, era: String) -> void:
-	_box(parent, Vector3(s.x, s.y, s.z * 0.58), Vector3(0, 0.15, 0), mat)
-	_box(parent, Vector3(s.x * 0.82, s.y * 0.88, s.z * 0.24), Vector3(0, 0.20, -s.z * 0.36), mat)
-	_box(parent, Vector3(s.x * 0.88, s.y * 0.92, s.z * 0.22), Vector3(0, 0.18, s.z * 0.37), mat)
-	_box(parent, Vector3(s.x * 0.92, 0.12, s.z * 0.76), Vector3(0, 0.86, 0), _mat(DECK))
-	_box(parent, Vector3(s.x * 0.78, 0.06, s.z * 0.70), Vector3(0, 0.94, 0), _mat(_deck_color(era)))
-	_box(parent, Vector3(s.x * 0.55, 0.18, 1.0), Vector3(0, 0.10, -s.z * 0.48), _mat(MID))
-	_box(parent, Vector3(s.x * 0.72, 0.22, 0.55), Vector3(0, 0.05, s.z * 0.49), _mat(DARK))
+	# A tapered multi-ring hull replaces the old stack of rectangular blocks.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stations := 12
+	var sides := 16
+	for station in range(stations):
+		var t := float(station) / float(stations - 1)
+		var z := lerpf(-s.z * 0.5, s.z * 0.5, t)
+		var taper := sin(PI * t)
+		var beam := lerpf(0.10, 1.0, pow(maxf(0.0, taper), 0.48))
+		var depth := lerpf(0.10, 1.0, pow(maxf(0.0, taper), 0.35))
+		for side in range(sides):
+			var angle := TAU * float(side) / float(sides)
+			var x := sin(angle) * s.x * 0.5 * beam
+			var y := 0.12 - cos(angle) * s.y * 0.48 * depth
+			surface.add_vertex(Vector3(x, y, z))
+	for station in range(stations - 1):
+		for side in range(sides):
+			var a := station * sides + side
+			var b := station * sides + (side + 1) % sides
+			var c := (station + 1) * sides + side
+			var d := (station + 1) * sides + (side + 1) % sides
+			surface.add_index(a)
+			surface.add_index(c)
+			surface.add_index(b)
+			surface.add_index(b)
+			surface.add_index(c)
+			surface.add_index(d)
+	surface.generate_normals()
+	var hull_instance := MeshInstance3D.new()
+	hull_instance.name = "TaperedHull"
+	hull_instance.mesh = surface.commit()
+	hull_instance.material_override = mat
+	hull_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(hull_instance)
+	# Raised deck, bow bulwark and stern transom retain recognizable ship silhouettes.
+	_box(parent, Vector3(s.x * 0.88, 0.12, s.z * 0.82), Vector3(0, 0.86, 0), _mat(DECK))
+	_box(parent, Vector3(s.x * 0.76, 0.06, s.z * 0.72), Vector3(0, 0.94, 0), _mat(_deck_color(era)))
+	_box(parent, Vector3(s.x * 0.48, 0.18, 1.0), Vector3(0, 0.10, -s.z * 0.47), _mat(MID))
+	_box(parent, Vector3(s.x * 0.68, 0.22, 0.45), Vector3(0, 0.05, s.z * 0.48), _mat(DARK))
 	for side in [-1.0, 1.0]:
-		_box(parent, Vector3(0.08, 0.24, s.z * 0.78), Vector3(side * s.x * 0.48, -0.35, 0), _mat(Color(0.30, 0.34, 0.33)))
-		_box(parent, Vector3(0.05, 0.12, s.z * 0.54), Vector3(side * s.x * 0.50, 0.42, 0), _mat(Color(0.72, 0.73, 0.67)))
+		_box(parent, Vector3(0.07, 0.22, s.z * 0.76), Vector3(side * s.x * 0.47, 0.36, 0), _mat(Color(0.30, 0.34, 0.33)))
 
 static func _deck(parent: Node3D, s: Vector3, era: String) -> void:
 	_box(parent, Vector3(s.x * 0.68, 0.10, s.z * 0.62), Vector3(0, 1.0, 0), _mat(_deck_color(era), 0.18, 0.78))
