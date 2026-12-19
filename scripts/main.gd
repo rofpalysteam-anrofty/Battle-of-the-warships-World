@@ -111,7 +111,15 @@ func _build_world() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.65, 0.75, 0.88)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 0.95
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.08
+	env.ambient_light_sky_contribution = 0.72
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.52, 0.66, 0.74)
+	env.fog_density = 0.0018
+	env.fog_sky_affect = 0.32
 	world_env.environment = env
 	add_child(world_env)
 
@@ -130,7 +138,10 @@ func _build_world() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.4
+	sun.light_energy = 1.65
+	sun.directional_shadow_max_distance = 180.0
+	sun.shadow_bias = 0.035
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.shadow_enabled = true
 	add_child(sun)
 
@@ -148,9 +159,9 @@ func _build_player() -> void:
 
 	camera = Camera3D.new()
 	camera.current = true
-	camera.fov = 62
+	camera.fov = 56
 	add_child(camera)
-	camera.global_position = Vector3(0, 8, 14)
+	camera.global_position = Vector3(0, 6.8, 11.5)
 	camera.look_at(player.global_position, Vector3.UP)
 
 func _build_enemies() -> void:
@@ -493,7 +504,7 @@ func _fit_hud_to_viewport(layer: CanvasLayer) -> void:
 	if not is_instance_valid(layer):
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	var scale_factor := minf(viewport_size.x / 1280.0, viewport_size.y / 720.0)
+	var scale_factor := maxf(viewport_size.x / 1280.0, viewport_size.y / 720.0)
 	scale_factor = maxf(scale_factor, 0.55)
 	var offset := Vector2(
 		(viewport_size.x - 1280.0 * scale_factor) * 0.5,
