@@ -418,6 +418,15 @@ func _add_mission_button(layer: CanvasLayer, era: String, at: Vector2) -> void:
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	# SVG artwork provides crisp tactical framing; 3D ships and water remain real-time geometry.
+	var tactical_overlay := TextureRect.new()
+	tactical_overlay.texture = load("res://assets/hud_tactical_overlay.svg") as Texture2D
+	tactical_overlay.position = Vector2.ZERO
+	tactical_overlay.size = Vector2(1280, 720)
+	tactical_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tactical_overlay.stretch_mode = TextureRect.STRETCH_SCALE
+	tactical_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(tactical_overlay)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 16)
 	panel.custom_minimum_size = Vector2(330, 154)
