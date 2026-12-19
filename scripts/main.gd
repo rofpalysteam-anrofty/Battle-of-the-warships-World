@@ -24,6 +24,8 @@ var sonar_cooldown := 0.0
 var defense_cooldown := 0.0
 var defense_time_left := 0.0
 var defense_button: Button
+var target_lock_button: Button
+var locked_target: Node3D
 var torpedo_button: Button
 var score := 0
 var ocean_time := 0.0
@@ -203,6 +205,15 @@ func _build_hud() -> void:
 	layer.add_child(defense)
 	defense_button = defense
 
+	var lock_btn := Button.new()
+	lock_btn.text = "LOCK TARGET"
+	lock_btn.position = Vector2(1040, 60)
+	lock_btn.size = Vector2(190, 70)
+	lock_btn.add_theme_font_size_override("font_size", 20)
+	lock_btn.pressed.connect(lock_next_target)
+	layer.add_child(lock_btn)
+	target_lock_button = lock_btn
+
 	var class_label := Label.new()
 	class_label.text = "SELECT CLASS"
 	class_label.position = Vector2(370, 22)
@@ -313,7 +324,7 @@ func fire_cannon() -> void:
 	fire_cooldown = 1.0
 	var shell := ShellScript.new()
 	var aim_direction: Vector3 = -player.global_transform.basis.z
-	var target := _get_nearest_enemy(180.0)
+	var target := locked_target if is_instance_valid(locked_target) and player.global_position.distance_to(locked_target.global_position) <= 180.0 else _get_nearest_enemy(180.0)
 	if is_instance_valid(target):
 		aim_direction = (target.global_position + Vector3.UP * 1.5 - (player.global_position + Vector3.UP * 2.0)).normalized()
 	shell.position = player.global_position + aim_direction * 7.0 + Vector3.UP * 2.0
@@ -322,6 +333,25 @@ func fire_cannon() -> void:
 	shell.hit.connect(_on_shell_hit)
 	add_child(shell)
 	shells.append(shell)
+
+func lock_next_target() -> void:
+	if battle_over or enemies.is_empty():
+		locked_target = null
+		return
+	var candidates: Array[Node3D] = []
+	for enemy in enemies:
+		if is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position) <= 250.0:
+			candidates.append(enemy)
+	if candidates.is_empty():
+		locked_target = null
+		status_label.text = "NO TARGET WITHIN 250m"
+		return
+	candidates.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return player.global_position.distance_squared_to(a.global_position) < player.global_position.distance_squared_to(b.global_position)
+	)
+	var current_index := candidates.find(locked_target)
+	locked_target = candidates[(current_index + 1) % candidates.size()]
+	status_label.text = "TARGET LOCKED • %s • %dm" % [locked_target.ship_name, int(player.global_position.distance_to(locked_target.global_position))]
 
 func _get_nearest_enemy(max_range: float) -> Node3D:
 	var nearest: Node3D
@@ -410,6 +440,8 @@ func _on_shell_hit(target: Node3D) -> void:
 			score += 100
 
 func _on_enemy_destroyed(enemy: Node3D) -> void:
+	if locked_target == enemy:
+		locked_target = null
 	enemies.erase(enemy)
 	enemy_fire_timers.erase(enemy.get_instance_id())
 	enemy_torpedo_timers.erase(enemy.get_instance_id())
@@ -430,6 +462,8 @@ func _update_hud() -> void:
 		sonar_button.disabled = battle_over or sonar_cooldown > 0.0 or player.ship_type != "submarine"
 		defense_button.disabled = battle_over or defense_cooldown > 0.0 or not _selected_ship_can_defend()
 		defense_button.text = "AA ACTIVE %ds" % int(ceil(defense_time_left)) if defense_time_left > 0.0 else "AA DEFENSE"
+		target_lock_button.disabled = battle_over or enemies.is_empty()
+		target_lock_button.text = "LOCK: %s" % locked_target.ship_name if is_instance_valid(locked_target) else "LOCK TARGET"
 		if player.ship_type == "submarine":
 			dive_button.text = "SURFACE" if player.is_submerged else "DIVE"
 		else:
