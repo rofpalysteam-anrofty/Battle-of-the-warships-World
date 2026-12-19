@@ -48,3 +48,4 @@ The requested ~224 MB APK size is a content target, not a guaranteed build size.
 - Enemy waves only include entries marked `combat_capable`, so passenger, cargo, hospital, research, icebreaker, and energy vessels are no longer spawned as hostile warships.
 - The **MEDIC SUPPORT** control deploys or recalls an allied hospital ship. It follows the player and restores up to 7% of maximum hull health every four seconds while within support range. Healing never exceeds maximum hull health.
 - A green expanding pulse and a medical beacon indicate each repair. The effect is a game mechanic and does not imply the historical vessel was an armed escort.
+- Repairs now use the ship health API, clamp to each ship's configured maximum HP, and refresh hull damage visuals. Hospital-ship white medical paint takes priority over era camouflage.
