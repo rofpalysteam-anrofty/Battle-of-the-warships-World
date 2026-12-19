@@ -45,7 +45,7 @@ func _rebuild_model() -> void:
 	_build_model()
 
 func _build_model() -> void:
-	_hull_material = ShipComponents.build(self, ship_type, ship_class, is_player)
+	_hull_material = ShipComponents.build(self, ship_type, ship_class, is_player, ship_name)
 	_add_ship_wake()
 
 func _build_class_details() -> void:
