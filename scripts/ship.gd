@@ -7,6 +7,7 @@ signal destroyed(ship: Node3D)
 var is_player := false
 var ship_name := "WARSHIP"
 var health := 100.0
+var max_health := 100.0
 var move_speed := 13.0
 var cannon_damage := 35.0
 var torpedo_damage := 55.0
@@ -144,14 +145,25 @@ func set_submerged(active: bool) -> void:
 	var dive_tween := create_tween()
 	dive_tween.tween_property(self, "position:y", -2.4 if active else 0.0, 0.8)
 
-func reset_for_new_mission(max_health: float) -> void:
+func reset_for_new_mission(new_max_health: float) -> void:
 	# Rebuild the player ship so damage effects from the previous battle are removed.
+	max_health = maxf(1.0, new_max_health)
 	health = max_health
 	_destroyed = false
 	is_submerged = false
 	position.y = 0.0
 	rotation.z = 0.0
 	_rebuild_model()
+
+func repair(amount: float) -> float:
+	if _destroyed or amount <= 0.0:
+		return 0.0
+	var repaired := minf(amount, max_health - health)
+	if repaired <= 0.0:
+		return 0.0
+	health += repaired
+	_update_damage_appearance()
+	return repaired
 
 func take_damage(amount: float) -> void:
 	if _destroyed:
@@ -169,7 +181,7 @@ func take_damage(amount: float) -> void:
 		sink_tween.tween_callback(queue_free)
 
 func _update_damage_appearance() -> void:
-	var hull_ratio := clampf(health / 100.0, 0.0, 1.0)
+	var hull_ratio := clampf(health / maxf(1.0, max_health), 0.0, 1.0)
 	if is_instance_valid(_hull_material):
 		var clean_color := Color(0.16, 0.24, 0.30) if is_player else Color(0.10, 0.19, 0.22)
 		var scorched_color := Color(0.12, 0.10, 0.09)
