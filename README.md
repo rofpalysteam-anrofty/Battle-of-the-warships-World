@@ -34,6 +34,10 @@ An original 3D naval-combat game prototype for Android, built with Godot 4.
 2. Import this repository's `project.godot`.
 3. Press **F6/F5** to run the main scene.
 
+## Android APK progress
+
+See [docs/APK_PROGRESS.md](docs/APK_PROGRESS.md) for the milestone-weighted estimate toward the first installable Android debug APK. The current estimate is 52%; this is not an APK build claim.
+
 ## Android
 Configure the Android export template and SDK in Godot, then add an Android export preset. A signed APK/AAB can only be produced after those local export dependencies and signing settings are configured.
 
