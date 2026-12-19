@@ -14,7 +14,7 @@ on:
       - ".github/workflows/android-build.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android-debug:
@@ -105,3 +105,25 @@ jobs:
           path: build/android/BattleOfTheWarshipsWorld-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish APK to GitHub Releases (same approved version)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="v1.01.00"
+          APK="build/android/BattleOfTheWarshipsWorld-debug.apk"
+          NOTES="Battle of the Warships: World — version 1.01.00.
+
+          Android debug APK built automatically from the main branch.
+          This release tag remains 1.01.00; routine fixes and improvements replace the APK asset without creating a new version.
+          Build commit: ${GITHUB_SHA}"
+          if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --repo "$GH_REPO" --clobber
+            gh release edit "$TAG" --repo "$GH_REPO" --title "Battle of the Warships: World 1.01.00" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$APK" --repo "$GH_REPO" --title "Battle of the Warships: World 1.01.00" --notes "$NOTES" --latest
+          fi
+          gh release view "$TAG" --repo "$GH_REPO" --json name,tagName,url,assets
