@@ -652,7 +652,8 @@ func _advance_mission_wave() -> void:
 		enemy.set_meta("catalog_id", str(profile["id"]))
 		enemy.position = Vector3(-46.0 + i * 23.0, 0, -72.0 - (i % 2) * 24.0)
 		enemy.rotation.y = PI
-		enemy.health = float(profile["health"]) * (1.0 + float(mission_wave - 1) * 0.12)
+		enemy.max_health = float(profile["health"]) * (1.0 + float(mission_wave - 1) * 0.12)
+		enemy.health = enemy.max_health
 		enemy.move_speed = float(profile["speed"])
 		enemy.cannon_damage = float(profile["cannon_damage"]) * (1.0 + float(mission_wave - 1) * 0.08)
 		enemy.torpedo_damage = float(profile["torpedo_damage"])
