@@ -4,6 +4,7 @@ config_version=5
 
 [application]
 config/name="Battle of the Warships: World"
+config/icon="res://assets/app_icon.svg"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/description="Original 3D naval combat prototype"
