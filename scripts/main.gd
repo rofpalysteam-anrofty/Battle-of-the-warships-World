@@ -5,6 +5,7 @@ const ShellScript = preload("res://scripts/shell.gd")
 const TorpedoScript = preload("res://scripts/torpedo.gd")
 const ExplosionScript = preload("res://scripts/explosion.gd")
 const AircraftScript = preload("res://scripts/aircraft.gd")
+const MissileScript = preload("res://scripts/missile.gd")
 
 var player: Node3D
 var camera: Camera3D
@@ -32,6 +33,9 @@ var ocean_time := 0.0
 var enemy_fire_timers: Dictionary = {}
 var enemy_torpedo_timers: Dictionary = {}
 var enemy_airstrike_timers: Dictionary = {}
+var enemy_missile_timers: Dictionary = {}
+var missile_cooldown := 0.0
+var missile_button: Button
 var battle_over := false
 var ship_profiles: Dictionary = {}
 var ship_catalog: Array = []
@@ -54,6 +58,7 @@ func _process(delta: float) -> void:
 	sonar_cooldown = maxf(0.0, sonar_cooldown - delta)
 	defense_cooldown = maxf(0.0, defense_cooldown - delta)
 	defense_time_left = maxf(0.0, defense_time_left - delta)
+	missile_cooldown = maxf(0.0, missile_cooldown - delta)
 	_update_player(delta)
 	_update_camera(delta)
 	_update_enemy_ai(delta)
@@ -132,6 +137,8 @@ func _build_enemies() -> void:
 		enemies.append(enemy)
 		enemy_fire_timers[enemy.get_instance_id()] = 1.5 + float(i) * 0.7
 		enemy_torpedo_timers[enemy.get_instance_id()] = 5.0 + float(i) * 1.1
+		if enemy.ship_type == "missile_destroyer":
+			enemy_missile_timers[enemy.get_instance_id()] = 8.0 + float(i)
 		if enemy.ship_type in ["aircraft_carrier", "amphibious_assault"]:
 			enemy_airstrike_timers[enemy.get_instance_id()] = 9.0 + float(i)
 func _build_hud() -> void:
@@ -213,6 +220,15 @@ func _build_hud() -> void:
 	lock_btn.pressed.connect(lock_next_target)
 	layer.add_child(lock_btn)
 	target_lock_button = lock_btn
+
+	var missile_btn := Button.new()
+	missile_btn.text = "GUIDED MISSILE"
+	missile_btn.position = Vector2(820, 110)
+	missile_btn.size = Vector2(190, 70)
+	missile_btn.add_theme_font_size_override("font_size", 19)
+	missile_btn.pressed.connect(fire_guided_missile)
+	layer.add_child(missile_btn)
+	missile_button = missile_btn
 
 	var class_label := Label.new()
 	class_label.text = "SELECT CLASS"
@@ -411,6 +427,18 @@ func _update_enemy_ai(delta: float) -> void:
 			torpedo.hit.connect(_on_enemy_torpedo_hit.bind(torpedo.damage))
 			add_child(torpedo)
 			shells.append(torpedo)
+		if enemy.ship_type == "missile_destroyer":
+			enemy_missile_timers[key] = float(enemy_missile_timers.get(key, 10.0)) - delta
+			if distance_to_player < 175.0 and float(enemy_missile_timers[key]) <= 0.0:
+				enemy_missile_timers[key] = 12.0 + randf() * 5.0
+				var enemy_missile := MissileScript.new()
+				enemy_missile.target = player
+				enemy_missile.fired_by_player = false
+				enemy_missile.damage = 26.0
+				enemy_missile.global_position = enemy.global_position + Vector3.UP * 5.0
+				enemy_missile.hit.connect(_on_enemy_missile_hit)
+				add_child(enemy_missile)
+				shells.append(enemy_missile)
 		if enemy.ship_type in ["aircraft_carrier", "amphibious_assault"]:
 			enemy_airstrike_timers[key] = float(enemy_airstrike_timers.get(key, 12.0)) - delta
 			if to_player.length() < 155.0 and float(enemy_airstrike_timers[key]) <= 0.0:
@@ -446,6 +474,7 @@ func _on_enemy_destroyed(enemy: Node3D) -> void:
 	enemy_fire_timers.erase(enemy.get_instance_id())
 	enemy_torpedo_timers.erase(enemy.get_instance_id())
 	enemy_airstrike_timers.erase(enemy.get_instance_id())
+	enemy_missile_timers.erase(enemy.get_instance_id())
 	if enemies.is_empty():
 		battle_over = true
 		status_label.text = "VICTORY  •  ALL HOSTILES DESTROYED"
@@ -464,6 +493,7 @@ func _update_hud() -> void:
 		defense_button.text = "AA ACTIVE %ds" % int(ceil(defense_time_left)) if defense_time_left > 0.0 else "AA DEFENSE"
 		target_lock_button.disabled = battle_over or enemies.is_empty()
 		target_lock_button.text = "LOCK: %s" % locked_target.ship_name if is_instance_valid(locked_target) else "LOCK TARGET"
+		missile_button.disabled = battle_over or missile_cooldown > 0.0 or not _selected_ship_can_launch_missiles()
 		if player.ship_type == "submarine":
 			dive_button.text = "SURFACE" if player.is_submerged else "DIVE"
 		else:
@@ -611,3 +641,44 @@ func _on_airstrike_hit(target: Node3D) -> void:
 	target.take_damage(45.0)
 	if target.health <= 0.0:
 		score += 175
+
+func _selected_ship_can_launch_missiles() -> bool:
+	if ship_catalog.is_empty():
+		return false
+	return str(ship_catalog[selected_ship_index].get("role", "")) == "missile_destroyer"
+
+func fire_guided_missile() -> void:
+	if battle_over or missile_cooldown > 0.0 or enemies.is_empty() or not _selected_ship_can_launch_missiles():
+		return
+	var target: Node3D = locked_target if is_instance_valid(locked_target) else _get_nearest_enemy(220.0)
+	if not is_instance_valid(target):
+		status_label.text = "MISSILE: NO TARGET IN RANGE"
+		return
+	var missile := MissileScript.new()
+	missile.target = target
+	missile.fired_by_player = true
+	missile.damage = 48.0
+	missile.global_position = player.global_position + Vector3.UP * 5.0
+	missile.hit.connect(_on_player_missile_hit)
+	add_child(missile)
+	shells.append(missile)
+	missile_cooldown = 14.0
+	status_label.text = "GUIDED MISSILE LAUNCHED • %s" % target.ship_name
+
+func _on_player_missile_hit(target: Node3D) -> void:
+	if not is_instance_valid(target) or target not in enemies:
+		return
+	_spawn_explosion(target.global_position + Vector3.UP * 2.0, Color(0.25, 0.85, 1.0))
+	target.take_damage(48.0)
+	if target.health <= 0.0:
+		score += 200
+
+func _on_enemy_missile_hit(target: Node3D) -> void:
+	if not is_instance_valid(target) or target != player:
+		return
+	_spawn_explosion(target.global_position + Vector3.UP * 2.0, Color(1.0, 0.25, 0.12))
+	var damage_multiplier := 0.25 if defense_time_left > 0.0 else 1.0
+	player.take_damage(26.0 * damage_multiplier)
+	if player.health <= 0.0:
+		battle_over = true
+		status_label.text = "SHIP LOST • GUIDED MISSILE IMPACT"
