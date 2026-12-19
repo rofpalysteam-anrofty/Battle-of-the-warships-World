@@ -3,6 +3,7 @@ extends Node3D
 const ShipScript = preload("res://scripts/ship.gd")
 const ShellScript = preload("res://scripts/shell.gd")
 const TorpedoScript = preload("res://scripts/torpedo.gd")
+const ExplosionScript = preload("res://scripts/explosion.gd")
 
 var player: Node3D
 var camera: Camera3D
@@ -251,6 +252,7 @@ func _update_enemy_ai(delta: float) -> void:
 func _on_shell_hit(target: Node3D) -> void:
 	if not is_instance_valid(target):
 		return
+	_spawn_explosion(target.global_position + Vector3.UP * 1.2, Color(1.0, 0.42, 0.08))
 	if target == player:
 		player.take_damage(12.0)
 		if player.health <= 0.0:
@@ -291,7 +293,14 @@ func fire_torpedo() -> void:
 func _on_torpedo_hit(target: Node3D) -> void:
 	if not is_instance_valid(target):
 		return
+	_spawn_explosion(target.global_position + Vector3.UP * 0.5, Color(0.95, 0.78, 0.28))
 	if target in enemies:
 		target.take_damage(player.torpedo_damage)
 		if target.health <= 0.0:
 			score += 150
+
+func _spawn_explosion(at: Vector3, tint: Color) -> void:
+	var blast := ExplosionScript.new()
+	blast.tint = tint
+	blast.global_position = at
+	add_child(blast)
