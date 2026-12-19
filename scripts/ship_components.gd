@@ -292,11 +292,17 @@ static func _patrol(parent: Node3D) -> void:
 	_life_ring(parent, Vector3(1.2, 1.7, 2.4))
 
 static func _turret(parent: Node3D, at: Vector3, radius: float, barrels: int, length: float) -> void:
+	# Layered barbette, rounded gun house, roof fittings and individually banded barrels.
 	_cylinder(parent, radius, radius * 1.08, 0.52, at, _mat(DARK))
 	_cylinder(parent, radius * 0.84, radius, 0.24, at + Vector3(0, 0.35, 0), _mat(MID))
+	_box(parent, Vector3(radius * 1.48, 0.12, radius * 1.35), at + Vector3(0, 0.51, 0.08), _mat(LIGHT))
 	for index in range(barrels):
 		var offset := (float(index) - float(barrels - 1) * 0.5) * 0.22
-		_cylinder(parent, 0.105, 0.13, length, at + Vector3(offset, 0.48, -length * 0.48), _mat(DARK), PI / 2.0)
+		var barrel_at := at + Vector3(offset, 0.48, -length * 0.48)
+		_cylinder(parent, 0.105, 0.13, length, barrel_at, _mat(DARK), PI / 2.0)
+		_cylinder(parent, 0.135, 0.135, 0.16, barrel_at + Vector3(0, 0, -length * 0.43), _mat(MID), PI / 2.0)
+	# Small sighting housing on the turret roof.
+	_box(parent, Vector3(radius * 0.42, 0.10, radius * 0.32), at + Vector3(0, 0.66, 0.16), _mat(DARK))
 
 static func _secondary(parent: Node3D, positions: Array, height: float) -> void:
 	for z in positions:
