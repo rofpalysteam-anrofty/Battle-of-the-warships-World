@@ -26,11 +26,17 @@ func _build_model() -> void:
 	_add_box(Vector3(3.0, 1.6, 4.0), Vector3(0, 1.3, 1.5), Color(0.42, 0.45, 0.43))
 	_add_box(Vector3(2.2, 2.0, 2.5), Vector3(0, 2.8, 2.0), Color(0.48, 0.50, 0.47))
 	_add_box(Vector3(1.2, 2.2, 1.2), Vector3(0, 3.5, 1.5), Color(0.35, 0.39, 0.38))
+	_add_box(Vector3(0.12, 3.2, 0.12), Vector3(0, 5.9, 1.5), Color(0.12, 0.15, 0.16))
+	_add_box(Vector3(1.7, 0.12, 0.12), Vector3(0, 6.2, 1.5), Color(0.12, 0.15, 0.16))
+	_add_box(Vector3(0.12, 0.12, 1.0), Vector3(0, 5.8, 1.5), Color(0.12, 0.15, 0.16))
 	for z in [-4.5, 4.0]:
 		_add_gun(Vector3(0, 1.2, z))
 	_add_gun(Vector3(0, 2.5, 2.4))
 	for x in [-1.5, 1.5]:
 		_add_box(Vector3(0.45, 0.6, 2.0), Vector3(x, 1.1, -0.5), Color(0.28, 0.31, 0.31))
+	for z in [-5.2, -2.0, 2.0, 5.2]:
+		_add_box(Vector3(0.18, 0.3, 0.7), Vector3(2.05, 0.9, z), Color(0.72, 0.68, 0.48))
+		_add_box(Vector3(0.18, 0.3, 0.7), Vector3(-2.05, 0.9, z), Color(0.72, 0.68, 0.48))
 
 func _add_box(size: Vector3, at: Vector3, tint: Color) -> void:
 	var part := MeshInstance3D.new()
