@@ -424,7 +424,7 @@ static func _surface_detail(parent: Node3D, size: Vector3, era: String, role: St
 				hole.material_override = porthole
 				parent.add_child(hole)
 		# Fine guard rails with evenly spaced stanchions.
-		var rail_x := side * size.x * 0.39
+		var rail_x: float = side * size.x * 0.39
 		for index in range(9):
 			var z := -size.z * 0.37 + float(index) * size.z * 0.0925
 			_cylinder(parent, 0.025, 0.025, 0.34, Vector3(rail_x, 1.22, z), rail_mat)
