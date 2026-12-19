@@ -83,6 +83,8 @@ def main() -> None:
         "torpedo water wake": "TorpedoWake" in (ROOT / "scripts" / "torpedo.gd").read_text(encoding="utf-8") and "wake_process.color" in (ROOT / "scripts" / "torpedo.gd").read_text(encoding="utf-8"),
         "ship foam wake": "func _add_ship_wake() -> void:" in ship_source and "ShipWake" in ship_source,
         "cannon water splash": "func _spawn_water_splash() -> void:" in (ROOT / "scripts" / "shell.gd").read_text(encoding="utf-8") and "ShellWaterSplash" in (ROOT / "scripts" / "shell.gd").read_text(encoding="utf-8"),
+        "selectable era missions": "func _start_mission(era: String) -> void:" in main_source and "_add_mission_button(layer, \"WWI\"" in main_source and "_add_mission_button(layer, \"WWII\"" in main_source and "_add_mission_button(layer, \"MODERN\"" in main_source,
+        "mission progress tracking": "mission_destroyed += 1" in main_source and "MISSION COMPLETE" in main_source and "mission_destroyed, mission_total" in main_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
