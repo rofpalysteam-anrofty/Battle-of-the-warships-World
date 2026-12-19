@@ -60,7 +60,8 @@ def main() -> None:
     aircraft_source = AIRCRAFT_FILE.read_text(encoding="utf-8")
     checks = {
         "profile loader": "_load_ship_profiles()" in main_source,
-        "historical vessel metadata": all(key in ships[0] for key in ("country", "vessel_type", "war_context", "historical_story", "combat_capable")),\n        "historical vessel HUD": "ship_lore_label.text" in main_source and "profile[\"historical_story\"]" in main_source and "profile[\"war_context\"]" in main_source,
+        "historical vessel metadata": all(key in ships[0] for key in ("country", "vessel_type", "war_context", "historical_story", "combat_capable")),
+        "historical vessel HUD": "ship_lore_label.text" in main_source and "profile[\"historical_story\"]" in main_source and "profile[\"war_context\"]" in main_source,
         "ship selection": "func _select_ship(index: int)" in main_source,
         "class selection": "func _select_ship_class(class_id: String)" in main_source,
         "ship model rebuild": "func _rebuild_model()" in ship_source,
