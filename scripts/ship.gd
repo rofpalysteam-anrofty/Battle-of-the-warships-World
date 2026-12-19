@@ -11,6 +11,7 @@ var torpedo_damage := 55.0
 var ship_class := "WWII"
 var ship_type := "battleship"
 var _destroyed := false
+var is_submerged := false
 
 func _ready() -> void:
 	_build_model()
@@ -152,6 +153,13 @@ func _metal_material(tint: Color) -> StandardMaterial3D:
 	mat.metallic = 0.7
 	mat.roughness = 0.3
 	return mat
+
+func set_submerged(active: bool) -> void:
+	if ship_type != "submarine" or _destroyed or is_submerged == active:
+		return
+	is_submerged = active
+	var dive_tween := create_tween()
+	dive_tween.tween_property(self, "position:y", -2.4 if active else 0.0, 0.8)
 
 func take_damage(amount: float) -> void:
 	if _destroyed:
