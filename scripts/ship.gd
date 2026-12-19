@@ -41,6 +41,36 @@ func _build_model() -> void:
 	for z in [-5.2, -2.0, 2.0, 5.2]:
 		_add_box(Vector3(0.18, 0.3, 0.7), Vector3(2.05, 0.9, z), Color(0.72, 0.68, 0.48))
 		_add_box(Vector3(0.18, 0.3, 0.7), Vector3(-2.05, 0.9, z), Color(0.72, 0.68, 0.48))
+	_build_class_details()
+
+func _build_class_details() -> void:
+	match ship_class:
+		"WWI":
+			_add_box(Vector3(2.5, 0.8, 3.0), Vector3(0, 2.0, 0.0), Color(0.38, 0.40, 0.38))
+			_add_funnel(Vector3(0, 2.0, -2.0), 1.7)
+			_add_funnel(Vector3(0, 2.0, -4.0), 1.7)
+			_add_box(Vector3(2.4, 0.18, 0.18), Vector3(0, 4.8, 1.5), Color(0.18, 0.20, 0.20))
+		"WWII":
+			_add_funnel(Vector3(0, 2.0, -2.8), 2.5)
+			_add_box(Vector3(2.8, 0.25, 0.25), Vector3(0, 5.8, 1.5), Color(0.12, 0.14, 0.15))
+		"MODERN":
+			_add_box(Vector3(2.0, 2.0, 3.0), Vector3(0, 2.4, 1.7), Color(0.27, 0.33, 0.36))
+			_add_box(Vector3(1.2, 1.5, 1.8), Vector3(0, 4.0, 1.7), Color(0.30, 0.36, 0.39))
+			_add_box(Vector3(0.18, 2.8, 0.18), Vector3(0, 5.9, 1.7), Color(0.12, 0.15, 0.17))
+			_add_box(Vector3(2.0, 0.16, 0.16), Vector3(0, 6.8, 1.7), Color(0.12, 0.15, 0.17))
+			for side in [-1.0, 1.0]:
+				_add_box(Vector3(0.9, 0.8, 1.5), Vector3(side * 1.35, 1.4, -2.8), Color(0.18, 0.24, 0.27))
+
+func _add_funnel(at: Vector3, height: float) -> void:
+	var funnel := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.38
+	mesh.bottom_radius = 0.58
+	mesh.height = height
+	funnel.mesh = mesh
+	funnel.position = at + Vector3(0, height * 0.5, 0)
+	funnel.material_override = _metal_material(Color(0.28, 0.31, 0.30))
+	add_child(funnel)
 
 func _add_box(size: Vector3, at: Vector3, tint: Color) -> void:
 	var part := MeshInstance3D.new()
