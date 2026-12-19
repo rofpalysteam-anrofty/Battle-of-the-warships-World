@@ -55,7 +55,7 @@ def main() -> None:
         "ship model rebuild": "func _rebuild_model()" in ship_source,
         "ocean shader": "shader_type spatial;" in shader_source,
         "ship role silhouettes": "func _build_type_details()" in ship_source,
-        "enemy fleet profiles": "var profile: Dictionary = ship_catalog[enemy_indices[i]]" in main_source,
+        "enemy fleet profiles": "var profile: Dictionary = ship_catalog[candidate_index]" in main_source and "func _start_mission(era: String)" in main_source,
         "carrier airstrike": "func launch_airstrike()" in main_source and "strike_hit.emit(target)" in aircraft_source,
         "submarine dive": "func set_submerged(active: bool)" in ship_source and "func toggle_submarine_dive()" in main_source,
         "submarine sonar": "func sonar_ping()" in main_source and "SONAR PING" in main_source,
@@ -85,6 +85,7 @@ def main() -> None:
         "cannon water splash": "func _spawn_water_splash() -> void:" in (ROOT / "scripts" / "shell.gd").read_text(encoding="utf-8") and "ShellWaterSplash" in (ROOT / "scripts" / "shell.gd").read_text(encoding="utf-8"),
         "selectable era missions": "func _start_mission(era: String) -> void:" in main_source and "_add_mission_button(layer, \"WWI\"" in main_source and "_add_mission_button(layer, \"WWII\"" in main_source and "_add_mission_button(layer, \"MODERN\"" in main_source,
         "mission progress tracking": "mission_destroyed += 1" in main_source and "MISSION COMPLETE" in main_source and "mission_destroyed, mission_total" in main_source,
+        "three escalating mission waves": "const MISSION_WAVES := 3" in main_source and "func _advance_mission_wave() -> void:" in main_source and "mission_wave += 1" in main_source and "mission_wave, MISSION_WAVES" in main_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
