@@ -27,7 +27,7 @@ func tick(delta: float) -> void:
 	for node in get_parent().get_children():
 		if node == self or not node is Node3D:
 			continue
-		if node.has_method("take_damage") and global_position.distance_to(node.global_position) < 6.0:
+		if node.has_method("take_damage") and node.get("is_player") != fired_by_player and global_position.distance_to(node.global_position) < 6.0:
 			hit.emit(node)
 			queue_free()
 			return
