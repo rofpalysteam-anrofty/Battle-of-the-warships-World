@@ -39,6 +39,7 @@ var missile_cooldown := 0.0
 var missile_button: Button
 var radar_button: Button
 var radar_display: Control
+var threat_warning_label: Label
 var ciws_cooldown := 0.0
 var radar_cooldown := 0.0
 var radar_contacts := 0
@@ -75,6 +76,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(shell):
 			shell.tick(delta)
 	_update_point_defense()
+	_update_threat_warning()
 	_update_radar_display()
 	_update_hud()
 
@@ -255,6 +257,15 @@ func _build_hud() -> void:
 	radar_display.size = Vector2(190, 190)
 	layer.add_child(radar_display)
 
+	threat_warning_label = Label.new()
+	threat_warning_label.position = Vector2(420, 112)
+	threat_warning_label.size = Vector2(380, 48)
+	threat_warning_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	threat_warning_label.add_theme_font_size_override("font_size", 23)
+	threat_warning_label.add_theme_color_override("font_color", Color(1.0, 0.28, 0.16))
+	threat_warning_label.text = ""
+	layer.add_child(threat_warning_label)
+
 	var class_label := Label.new()
 	class_label.text = "SELECT CLASS"
 	class_label.position = Vector2(370, 22)
@@ -381,7 +392,7 @@ func lock_next_target() -> void:
 		return
 	var candidates: Array[Node3D] = []
 	for enemy in enemies:
-		if is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position) <= 250.0:
+		if is_instance_valid(enemy) and not (enemy.ship_type == "submarine" and enemy.is_submerged) and player.global_position.distance_to(enemy.global_position) <= 250.0:
 			candidates.append(enemy)
 	if candidates.is_empty():
 		locked_target = null
@@ -722,9 +733,30 @@ func _update_radar_display() -> void:
 		if not is_instance_valid(enemy):
 			continue
 		var offset: Vector3 = enemy.global_position - player.global_position
+		if enemy.ship_type == "submarine" and enemy.is_submerged:
+			continue
 		if Vector2(offset.x, offset.z).length() <= 250.0:
 			blips.append(Vector2(offset.x / 250.0, offset.z / 250.0))
 	radar_display.set_contacts(blips)
+
+func _update_threat_warning() -> void:
+	if not is_instance_valid(threat_warning_label) or not is_instance_valid(player):
+		return
+	var nearest_distance := 999999.0
+	for projectile in shells:
+		if not is_instance_valid(projectile) or not (projectile is MissileScript):
+			continue
+		if projectile.fired_by_player:
+			continue
+		var distance := player.global_position.distance_to(projectile.global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+	if nearest_distance <= 90.0:
+		threat_warning_label.text = "INCOMING MISSILE • %dm" % int(nearest_distance)
+		threat_warning_label.visible = true
+	else:
+		threat_warning_label.text = ""
+		threat_warning_label.visible = false
 
 func _selected_ship_can_launch_missiles() -> bool:
 	if ship_catalog.is_empty():
