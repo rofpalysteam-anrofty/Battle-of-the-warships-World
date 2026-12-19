@@ -30,6 +30,7 @@ func _ready() -> void:
 	_build_player()
 	_build_enemies()
 	_build_hud()
+	_select_ship(selected_ship_index)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(delta: float) -> void:
@@ -86,7 +87,6 @@ func _build_player() -> void:
 	player.ship_class = "WWII"
 	player.position = Vector3(0, 0, 0)
 	add_child(player)
-	_select_ship(selected_ship_index)
 
 	camera = Camera3D.new()
 	camera.current = true
