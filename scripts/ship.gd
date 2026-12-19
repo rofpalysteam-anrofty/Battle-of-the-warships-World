@@ -5,6 +5,10 @@ signal destroyed(ship: Node3D)
 var is_player := false
 var ship_name := "WARSHIP"
 var health := 100.0
+var move_speed := 13.0
+var cannon_damage := 35.0
+var torpedo_damage := 55.0
+var ship_class := "WWII"
 var _destroyed := false
 
 func _ready() -> void:
