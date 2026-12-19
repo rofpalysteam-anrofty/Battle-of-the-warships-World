@@ -71,7 +71,7 @@ jobs:
             -keypass android \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Godot Debug,O=Godot,C=US"
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -82,7 +82,7 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
           test -s "$HOME/.android/debug.keystore"
-          cat "$HOME/.config/godot/editor_settings-4.tres"
+          cat "$HOME/.config/godot/editor_settings-4.4.tres"
 
       - name: Export debug APK
         shell: bash
