@@ -467,7 +467,7 @@ func _show_menu_page(page: String) -> void:
 			menu_content.text = "FLEET COMMAND\\nSELECTED SIDE: %s\\nChoose your fleet identity." % selected_team
 		"SETTINGS":
 			menu_content.text = "DISPLAY SETTINGS\\nGraphics preset: %s\\nCamera field of view: %d°\\nUse the button below to switch the visual preset." % ["HIGH" if high_graphics else "PERFORMANCE", int(camera.fov) if is_instance_valid(camera) else 62]
-		var _:
+		_:
 			menu_content.text = "COMMAND"
 	if menu_page == "TEAM":
 		var team_button := Button.new()
