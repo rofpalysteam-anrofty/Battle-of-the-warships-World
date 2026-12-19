@@ -385,6 +385,22 @@ func _build_hud() -> void:
 	_add_move_button(layer, "◀", Vector2(25, 580), Vector2(-1, 0))
 	_add_move_button(layer, "▶", Vector2(205, 580), Vector2(1, 0))
 
+	# Keep the fixed 16:9 HUD layout proportional on extra-wide and compact phones.
+	_fit_hud_to_viewport(layer)
+	get_viewport().size_changed.connect(_fit_hud_to_viewport.bind(layer))
+
+func _fit_hud_to_viewport(layer: CanvasLayer) -> void:
+	if not is_instance_valid(layer):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var scale_factor := minf(viewport_size.x / 1280.0, viewport_size.y / 720.0)
+	scale_factor = maxf(scale_factor, 0.55)
+	var offset := Vector2(
+		(viewport_size.x - 1280.0 * scale_factor) * 0.5,
+		(viewport_size.y - 720.0 * scale_factor) * 0.5
+	)
+	layer.transform = Transform2D(Vector2(scale_factor, 0.0), Vector2(0.0, scale_factor), offset)
+
 func _load_ship_profiles() -> void:
 	var file := FileAccess.open("res://data/ship_profiles.json", FileAccess.READ)
 	if file == null:
