@@ -59,6 +59,8 @@ def main() -> None:
         "carrier airstrike": "func launch_airstrike()" in main_source and "strike_hit.emit(target)" in aircraft_source,
         "submarine dive": "func set_submerged(active: bool)" in ship_source and "func toggle_submarine_dive()" in main_source,
         "submarine sonar": "func sonar_ping()" in main_source and "SONAR PING" in main_source,
+        "enemy torpedo AI": "enemy_torpedo_timers" in main_source and "func _on_enemy_torpedo_hit(" in main_source,
+        "enemy torpedo damage": "torpedo.damage = enemy.torpedo_damage" in main_source and "torpedo.fired_by_player = false" in main_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
