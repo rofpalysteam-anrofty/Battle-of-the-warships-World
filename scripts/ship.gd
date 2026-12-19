@@ -14,6 +14,16 @@ var _destroyed := false
 func _ready() -> void:
 	_build_model()
 
+func set_ship_class(class_id: String) -> void:
+	if ship_class == class_id:
+		return
+	ship_class = class_id
+	for child in get_children():
+		if child is MeshInstance3D:
+			remove_child(child)
+			child.queue_free()
+	_build_model()
+
 func _build_model() -> void:
 	var hull := MeshInstance3D.new()
 	var hull_mesh := BoxMesh.new()
