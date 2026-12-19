@@ -83,6 +83,7 @@ def main() -> None:
         "ship model rebuild": "func _rebuild_model()" in ship_source,
         "modular procedural shipyard": "ShipComponents.build(self, ship_type, ship_class, is_player, ship_name)" in ship_source and "static func build(parent: Node3D" in components_source and "static func _johnston_dd557(parent: Node3D)" in components_source,
         "USS Johnston close-up bridge and signal details": "static func _johnston_signal_details(parent: Node3D) -> void:" in components_source and "_johnston_signal_details(parent)" in components_source,
+        "USS Johnston hull plating and scuppers": "Fletcher-class hull strakes, access plates and scupper openings" in components_source and "opening_index in range(9)" in components_source,
         "carrier flight deck": "static func _carrier(parent: Node3D)" in components_source and "_aircraft(parent" in components_source and "_landing_marks" in components_source,
         "submarine visual details": "static func _submarine(parent: Node3D" in components_source and "_periscope(parent" in components_source and "_sonar_dome(parent" in components_source,
         "modern missile ship details": "static func _missile_destroyer(parent: Node3D)" in components_source and "_vls(parent" in components_source and "_ciws(parent" in components_source,
