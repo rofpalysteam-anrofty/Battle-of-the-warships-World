@@ -8,6 +8,7 @@ const AircraftScript = preload("res://scripts/aircraft.gd")
 const MissileScript = preload("res://scripts/missile.gd")
 const RadarScript = preload("res://scripts/radar_display.gd")
 const MedicalSupportScript = preload("res://scripts/medical_support.gd")
+const VirtualJoystickScript = preload("res://scripts/virtual_joystick.gd")
 
 var player: Node3D
 var camera: Camera3D
@@ -24,6 +25,7 @@ var player_max_health := 100.0
 var selected_ship_combat_capable := true
 var fire_button: Button
 var move_vector := Vector2.ZERO
+var virtual_joystick: Control
 var fire_cooldown := 0.0
 var torpedo_cooldown := 0.0
 var airstrike_cooldown := 0.0
@@ -93,14 +95,6 @@ func _input(event: InputEvent) -> void:
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera_zoom = minf(38.0, camera_zoom + 1.8)
 	elif event is InputEventMouseMotion and camera_drag_active:
-		camera_yaw_offset = clampf(camera_yaw_offset - event.relative.x * 0.004, -1.25, 1.25)
-		camera_pitch_offset = clampf(camera_pitch_offset + event.relative.y * 0.0025, -0.12, 0.38)
-	elif event is InputEventScreenTouch:
-		if event.pressed and event.position.x > 250.0 and event.position.x < 1030.0 and event.position.y > 145.0 and event.position.y < 650.0:
-			camera_drag_touch_id = event.index
-		elif not event.pressed and event.index == camera_drag_touch_id:
-			camera_drag_touch_id = -1
-	elif event is InputEventScreenDrag and event.index == camera_drag_touch_id:
 		camera_yaw_offset = clampf(camera_yaw_offset - event.relative.x * 0.004, -1.25, 1.25)
 		camera_pitch_offset = clampf(camera_pitch_offset + event.relative.y * 0.0025, -0.12, 0.38)
 	elif event is InputEventMagnifyGesture:
@@ -430,10 +424,18 @@ func _build_hud() -> void:
 	controls.add_theme_color_override("font_color", Color(0.85, 0.93, 1))
 	layer.add_child(controls)
 
-	_add_move_button(layer, "▲", Vector2(115, 535), Vector2(0, -1))
-	_add_move_button(layer, "▼", Vector2(115, 625), Vector2(0, 1))
-	_add_move_button(layer, "◀", Vector2(25, 580), Vector2(-1, 0))
-	_add_move_button(layer, "▶", Vector2(205, 580), Vector2(1, 0))
+	# Analog helm control for precise touch steering.
+	virtual_joystick = VirtualJoystickScript.new()
+	virtual_joystick.position = Vector2(22, 500)
+	virtual_joystick.size = Vector2(190, 190)
+	virtual_joystick.vector_changed.connect(func(value: Vector2) -> void: move_vector = value)
+	layer.add_child(virtual_joystick)
+	var helm_label := Label.new()
+	helm_label.text = "HELM"
+	helm_label.position = Vector2(84, 684)
+	helm_label.add_theme_font_size_override("font_size", 13)
+	helm_label.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
+	layer.add_child(helm_label)
 
 	var zoom_in := Button.new()
 	zoom_in.text = "+ ZOOM"
@@ -447,6 +449,17 @@ func _build_hud() -> void:
 	zoom_out.size = Vector2(110, 48)
 	zoom_out.pressed.connect(func() -> void: camera_zoom = minf(38.0, camera_zoom + 2.5))
 	layer.add_child(zoom_out)
+
+	var camera_reset := Button.new()
+	camera_reset.text = "CAM RESET"
+	camera_reset.position = Vector2(230, 610)
+	camera_reset.size = Vector2(110, 42)
+	camera_reset.pressed.connect(func() -> void:
+		camera_yaw_offset = 0.0
+		camera_pitch_offset = 0.0
+		camera_zoom = 21.0
+	)
+	layer.add_child(camera_reset)
 
 	var menu_button := Button.new()
 	menu_button.text = "☰ MENU"
@@ -631,7 +644,7 @@ func _update_player(delta: float) -> void:
 		var forward := Vector3(input_dir.x, 0, input_dir.y).normalized()
 		player.position += forward * player.move_speed * delta
 		var target_yaw := atan2(-forward.x, -forward.z)
-		player.rotation.y = lerp_angle(player.rotation.y, target_yaw, delta * 3.0)
+		player.rotation.y = lerp_angle(player.rotation.y, target_yaw, minf(1.0, delta * 3.8))
 	player.position.x = clampf(player.position.x, -100, 100)
 	player.position.z = clampf(player.position.z, -120, 80)
 	if Input.is_action_just_pressed("fire_cannon") or Input.is_action_just_pressed("ui_accept"):
