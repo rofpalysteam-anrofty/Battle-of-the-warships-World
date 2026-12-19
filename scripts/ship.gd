@@ -1,5 +1,7 @@
 extends Node3D
 
+const ShipComponents = preload("res://scripts/ship_components.gd")
+
 signal destroyed(ship: Node3D)
 
 var is_player := false
@@ -42,35 +44,7 @@ func _rebuild_model() -> void:
 	_build_model()
 
 func _build_model() -> void:
-	var hull := MeshInstance3D.new()
-	var hull_mesh := BoxMesh.new()
-	hull_mesh.size = Vector3(4.0, 1.4, 13.0)
-	hull.mesh = hull_mesh
-	hull.position.y = 0.2
-	var hull_mat := StandardMaterial3D.new()
-	hull_mat.albedo_color = Color(0.10, 0.19, 0.22) if not is_player else Color(0.16, 0.24, 0.30)
-	hull_mat.metallic = 0.55
-	hull_mat.roughness = 0.48
-	hull.material_override = hull_mat
-	_hull_material = hull_mat
-	add_child(hull)
-
-	_add_box(Vector3(3.0, 1.6, 4.0), Vector3(0, 1.3, 1.5), Color(0.42, 0.45, 0.43))
-	_add_box(Vector3(2.2, 2.0, 2.5), Vector3(0, 2.8, 2.0), Color(0.48, 0.50, 0.47))
-	_add_box(Vector3(1.2, 2.2, 1.2), Vector3(0, 3.5, 1.5), Color(0.35, 0.39, 0.38))
-	_add_box(Vector3(0.12, 3.2, 0.12), Vector3(0, 5.9, 1.5), Color(0.12, 0.15, 0.16))
-	_add_box(Vector3(1.7, 0.12, 0.12), Vector3(0, 6.2, 1.5), Color(0.12, 0.15, 0.16))
-	_add_box(Vector3(0.12, 0.12, 1.0), Vector3(0, 5.8, 1.5), Color(0.12, 0.15, 0.16))
-	for z in [-4.5, 4.0]:
-		_add_gun(Vector3(0, 1.2, z))
-	_add_gun(Vector3(0, 2.5, 2.4))
-	for x in [-1.5, 1.5]:
-		_add_box(Vector3(0.45, 0.6, 2.0), Vector3(x, 1.1, -0.5), Color(0.28, 0.31, 0.31))
-	for z in [-5.2, -2.0, 2.0, 5.2]:
-		_add_box(Vector3(0.18, 0.3, 0.7), Vector3(2.05, 0.9, z), Color(0.72, 0.68, 0.48))
-		_add_box(Vector3(0.18, 0.3, 0.7), Vector3(-2.05, 0.9, z), Color(0.72, 0.68, 0.48))
-	_build_class_details()
-	_build_type_details()
+	_hull_material = ShipComponents.build(self, ship_type, ship_class, is_player)
 	_add_ship_wake()
 
 func _build_class_details() -> void:
