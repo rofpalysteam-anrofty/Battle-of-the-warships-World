@@ -79,6 +79,7 @@ var home_preview_map_index := 0
 var menu_page := "HOME"
 var starter_choice_id := ""
 var starter_choice_buttons: Dictionary = {}
+var starter_ui_controls: Array[Control] = []
 var starter_confirm_button: Button
 const STARTER_SHIP_IDS := ["uss_johnston_dd557", "sms_emden", "uss_texas_bb35"]
 const STARTER_PROFILE_PATH := "user://captain_profile.cfg"
@@ -843,12 +844,14 @@ func _build_hud() -> void:
 	starter_title.add_theme_font_size_override("font_size", 20)
 	starter_title.add_theme_color_override("font_color", Color(0.95, 0.75, 0.35))
 	menu_box.add_child(starter_title)
+	starter_ui_controls.append(starter_title)
 	var starter_hint := Label.new()
 	starter_hint.text = "SELECT ONE STARTER VESSEL • YOUR CHOICE WILL BE SAVED"
 	starter_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	starter_hint.add_theme_font_size_override("font_size", 12)
 	starter_hint.add_theme_color_override("font_color", Color(0.55, 0.78, 0.86))
 	menu_box.add_child(starter_hint)
+	starter_ui_controls.append(starter_hint)
 	var starter_cards := HBoxContainer.new()
 	starter_cards.add_theme_constant_override("separation", 12)
 	for starter_id in STARTER_SHIP_IDS:
@@ -864,6 +867,7 @@ func _build_hud() -> void:
 		starter_cards.add_child(starter_button)
 		starter_choice_buttons[starter_id] = starter_button
 	menu_box.add_child(starter_cards)
+	starter_ui_controls.append(starter_cards)
 	starter_confirm_button = Button.new()
 	starter_confirm_button.text = "CONFIRM STARTER SHIP"
 	starter_confirm_button.custom_minimum_size = Vector2(0, 52)
@@ -1027,6 +1031,8 @@ func _toggle_menu() -> void:
 func _show_menu_page(page: String) -> void:
 	menu_page = page
 	var starter_screen := page == "STARTER_SELECT"
+	for starter_control in starter_ui_controls:
+		starter_control.visible = starter_screen
 	if is_instance_valid(menu_content):
 		menu_content.visible = not starter_screen
 	if is_instance_valid(starter_confirm_button):
