@@ -70,6 +70,10 @@ var menu_context_button: Button
 var menu_ship_actions: HBoxContainer
 var menu_status_label: Label
 var menu_footer_label: Label
+var home_map_label: Label
+var home_map_actions: HBoxContainer
+var home_era_button: Button
+var home_preview_map_index := 0
 var menu_page := "HOME"
 var world_environment: WorldEnvironment
 var ocean_plane: MeshInstance3D
@@ -753,6 +757,36 @@ func _build_hud() -> void:
 	content_style.content_margin_bottom = 18.0
 	menu_content.add_theme_stylebox_override("normal", content_style)
 	menu_box.add_child(menu_content)
+	home_map_actions = HBoxContainer.new()
+	home_map_actions.add_theme_constant_override("separation", 10)
+	var map_back := Button.new()
+	map_back.text = "◀ PREVIOUS THEATRE"
+	map_back.custom_minimum_size = Vector2(0, 42)
+	map_back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_menu_button(map_back, false)
+	map_back.pressed.connect(_cycle_home_map.bind(-1))
+	home_map_actions.add_child(map_back)
+	home_map_label = Label.new()
+	home_map_label.text = "THEATRE PREVIEW"
+	home_map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	home_map_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	home_map_label.custom_minimum_size = Vector2(260, 42)
+	home_map_label.add_theme_font_size_override("font_size", 15)
+	home_map_label.add_theme_color_override("font_color", Color(0.85, 0.93, 1.0))
+	home_map_actions.add_child(home_map_label)
+	var map_forward := Button.new()
+	map_forward.text = "NEXT THEATRE ▶"
+	map_forward.custom_minimum_size = Vector2(0, 42)
+	map_forward.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_menu_button(map_forward, false)
+	map_forward.pressed.connect(_cycle_home_map.bind(1))
+	home_map_actions.add_child(map_forward)
+	menu_box.add_child(home_map_actions)
+	home_era_button = Button.new()
+	home_era_button.custom_minimum_size = Vector2(0, 38)
+	_style_menu_button(home_era_button, false)
+	home_era_button.pressed.connect(_cycle_home_era)
+	menu_box.add_child(home_era_button)
 	menu_context_button = Button.new()
 	menu_context_button.custom_minimum_size = Vector2(0, 64)
 	menu_context_button.add_theme_font_size_override("font_size", 20)
@@ -825,6 +859,14 @@ func _toggle_menu() -> void:
 
 func _show_menu_page(page: String) -> void:
 	menu_page = page
+	if is_instance_valid(home_map_actions):
+		home_map_actions.visible = page == "HOME"
+	if is_instance_valid(home_era_button):
+		home_era_button.visible = page == "HOME"
+	if is_instance_valid(home_map_label) and not MAP_CATALOG.is_empty():
+		home_map_label.text = str(MAP_CATALOG[home_preview_map_index].get("name", "THEATRE"))
+	if is_instance_valid(home_era_button):
+		home_era_button.text = "OPERATION ERA: %s  •  TAP TO CHANGE" % mission_era
 	if is_instance_valid(menu_status_label):
 		menu_status_label.text = "●  %s  /  COMMAND LINK ACTIVE" % page
 	if is_instance_valid(menu_footer_label):
@@ -837,7 +879,7 @@ func _show_menu_page(page: String) -> void:
 	match page:
 		"HOME":
 			var home_profile: Dictionary = ship_catalog[selected_ship_index] if not ship_catalog.is_empty() else {}
-			var map_preview: Dictionary = MAP_CATALOG[(current_map_index + 1) % MAP_CATALOG.size()]
+			var map_preview: Dictionary = MAP_CATALOG[home_preview_map_index]
 			var ship_name: String = str(home_profile.get("name", "WARSHIP"))
 			var ship_era: String = str(home_profile.get("era", ""))
 			var ship_country: String = str(home_profile.get("country", ""))
@@ -846,7 +888,7 @@ func _show_menu_page(page: String) -> void:
 			var ship_speed_value: String = str(home_profile.get("speed", "?"))
 			var combat_state: String = "COMBAT READY" if bool(home_profile.get("combat_capable", true)) else "MEDICAL / NON-COMBAT"
 			menu_content.text = "COMMAND STATUS     •     FLEET READY\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nYOUR FLAGSHIP\n%s\n%s   /   %s   /   %s\n%s\nHULL STRENGTH     %s HP       TOP SPEED     %s kn\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nNEXT DEPLOYMENT\n%s\nAREA     %.0f × %.0f KM\nCONDITIONS     %s\nHISTORICAL THEATRE     %s\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nFLEET DATABASE     35 SHIPS  •  WWI / WWII / MODERN\nBATTLE AREAS     7 ROTATING THEATRES  •  3 WAVES PER MISSION\n\nSelect START BATTLE to deploy into the next operation." % [ship_name, ship_era, ship_country, ship_role, combat_state, ship_health, ship_speed_value, map_preview["name"], map_preview["size_km"], map_preview["size_km"], map_preview["weather"], map_preview["history"]]
-			menu_context_button.text = "▶   START BATTLE"
+			menu_context_button.text = "▶   DEPLOY TO SELECTED THEATRE"
 			menu_context_button.visible = true
 		"FLEET":
 			if not ship_catalog.is_empty():
@@ -868,8 +910,19 @@ func _show_menu_page(page: String) -> void:
 			menu_context_button.visible = true
 		_:
 			menu_content.text = "COMMAND"
+func _cycle_home_map(direction: int) -> void:
+	home_preview_map_index = posmod(home_preview_map_index + direction, MAP_CATALOG.size())
+	_show_menu_page("HOME")
+
+func _cycle_home_era() -> void:
+	var eras := ["WWI", "WWII", "MODERN"]
+	var era_index := eras.find(mission_era)
+	mission_era = eras[(era_index + 1) % eras.size()]
+	_show_menu_page("HOME")
+
 func _on_menu_context_pressed() -> void:
 	if menu_page == "HOME":
+		current_map_index = home_preview_map_index - 1
 		_start_mission(mission_era)
 		menu_panel.visible = false
 		menu_backdrop.visible = false
