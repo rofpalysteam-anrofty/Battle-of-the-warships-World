@@ -24,26 +24,34 @@ def main() -> None:
                 raise SystemExit(f"{era} has invalid {field}")
 
     ships = profiles.get("ships", [])
-    if not isinstance(ships, list) or len(ships) < 35:
-        raise SystemExit(f"Expected at least 35 ship types, found {len(ships)}")
+    if not isinstance(ships, list) or len(ships) != 35:
+        raise SystemExit(f"Expected exactly 35 historical vessels, found {len(ships)}")
     ship_ids = [ship.get("id") for ship in ships]
     if any(not item for item in ship_ids) or len(ship_ids) != len(set(ship_ids)):
         raise SystemExit("Ship catalogue contains missing or duplicate IDs")
 
     era_counts = {era: 0 for era in eras}
     for ship in ships:
-        for field in ("id", "name", "era", "role", "speed", "cannon_damage", "torpedo_damage", "health"):
+        for field in ("id", "name", "era", "role", "country", "vessel_type", "war_context", "historical_story", "combat_capable", "speed", "cannon_damage", "torpedo_damage", "health"):
             if field not in ship:
                 raise SystemExit(f"Ship entry missing {field}: {ship}")
         if ship["era"] not in era_counts:
             raise SystemExit(f"Invalid ship era: {ship['era']}")
         era_counts[ship["era"]] += 1
         for field in ("speed", "cannon_damage", "torpedo_damage", "health"):
-            if float(ship[field]) <= 0:
+            if float(ship[field]) < 0 or (field == "health" and float(ship[field]) <= 0):
                 raise SystemExit(f"{ship['id']} has invalid {field}")
 
     if any(count == 0 for count in era_counts.values()):
         raise SystemExit(f"An era has no ships: {era_counts}")
+
+    expected_ids = set(["hms_dreadnought","sms_emden","rms_lusitania","sms_goeben","hms_iron_duke","sm_u9","hmhs_britannic","uss_texas_bb35","sms_seydlitz","hms_argus","ijn_yamato","dkm_bismarck","uss_enterprise_cv6","hms_hood","ijn_akagi","uss_missouri_bb63","uss_johnston_dd557","u47","hms_belfast","ss_jeremiah_obrien","ijn_i400","hnlms_de_ruyter","uss_gerald_ford_cvn78","kri_rem_331","uss_zumwalt_ddg1000","pyotr_velikiy","hms_queen_elizabeth_r08","type055_nanchang","uss_ohio_ssgn726","icon_of_the_seas","ever_given","arktika_project22220","prelude_flng","usns_mercy_tah19","rrs_sir_david_attenborough"])
+    if set(ship_ids) != expected_ids:
+        raise SystemExit("Catalogue IDs do not match the requested 35 vessels")
+    if any(not isinstance(ship["combat_capable"], bool) for ship in ships):
+        raise SystemExit("combat_capable must be a boolean for every vessel")
+    if any(not ship["historical_story"].strip() for ship in ships):
+        raise SystemExit("Every vessel must have a historical story")
 
     main_source = MAIN_FILE.read_text(encoding="utf-8")
     ship_source = SHIP_FILE.read_text(encoding="utf-8")
@@ -52,6 +60,7 @@ def main() -> None:
     aircraft_source = AIRCRAFT_FILE.read_text(encoding="utf-8")
     checks = {
         "profile loader": "_load_ship_profiles()" in main_source,
+        "historical vessel metadata": all(key in ships[0] for key in ("country", "vessel_type", "war_context", "historical_story", "combat_capable")),
         "ship selection": "func _select_ship(index: int)" in main_source,
         "class selection": "func _select_ship_class(class_id: String)" in main_source,
         "ship model rebuild": "func _rebuild_model()" in ship_source,
