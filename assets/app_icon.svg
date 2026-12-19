@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#123b60"/><stop offset="1" stop-color="#061827"/></linearGradient>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#e2edf0"/><stop offset="1" stop-color="#718b9a"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#2e9bc4"/><stop offset="1" stop-color="#075078"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="104" fill="url(#bg)"/>
+<circle cx="390" cy="112" r="48" fill="#f5c46a" opacity=".9"/>
+<path d="M40 365 Q115 340 190 365 T340 365 T512 358 V512 H0Z" fill="url(#sea)"/>
+<path d="M56 339 L111 326 L145 291 L305 291 L337 314 L451 329 L484 351 L439 398 L108 398 L62 369Z" fill="#172a39" stroke="#d6e2e8" stroke-width="7" stroke-linejoin="round"/>
+<path d="M120 292 L143 257 L190 257 L204 224 L291 224 L310 258 L338 258 L355 293Z" fill="url(#steel)" stroke="#263f50" stroke-width="5"/>
+<path d="M179 224 L187 190 L220 190 L227 164 L267 164 L278 190 L297 190 L304 224Z" fill="#9fb4c0" stroke="#263f50" stroke-width="5"/>
+<path d="M218 164 L218 139 L258 139 L258 164 M236 139 L236 82 M229 100 L244 100 M230 119 L243 119" fill="none" stroke="#d9e5e9" stroke-width="8" stroke-linecap="round"/>
+<path d="M195 190 L195 174 L276 174 L276 190" fill="#1c3c52"/>
+<g fill="#dce9ed"><rect x="196" y="199" width="12" height="10" rx="2"/><rect x="216" y="199" width="12" height="10" rx="2"/><rect x="236" y="199" width="12" height="10" rx="2"/><rect x="256" y="199" width="12" height="10" rx="2"/></g>
+<path d="M142 286 L145 270 L175 270 L175 286 M315 286 L315 268 L339 268 L339 286" fill="#253b49"/>
+<path d="M153 257 L153 243 L190 243 L190 257 M294 258 L294 244 L327 244 L327 258" fill="#718b9a"/>
+<path d="M167 243 L167 231 L202 231 L202 243 M300 244 L300 231 L330 231 L330 244" fill="#253b49"/>
+<path d="M185 238 L185 220 L225 220" stroke="#172a39" stroke-width="12" stroke-linecap="round"/>
+<path d="M185 220 L118 206" stroke="#dce8ec" stroke-width="10" stroke-linecap="round"/>
+<path d="M0 420 Q65 393 130 420 T260 420 T390 420 T520 415" fill="none" stroke="#b8e7f5" stroke-width="11" opacity=".85"/>
+<path d="M0 453 Q65 426 130 453 T260 453 T390 453 T520 448" fill="none" stroke="#7ed0e8" stroke-width="7" opacity=".75"/>
+</svg>
