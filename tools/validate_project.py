@@ -46,11 +46,16 @@ def main() -> None:
     if any(count == 0 for count in era_counts.values()):
         raise SystemExit(f"An era has no ships: {era_counts}")
 
-    expected_ids = set(["hms_dreadnought","sms_emden","rms_lusitania","sms_goeben","hms_iron_duke","sm_u9","hmhs_britannic","uss_texas_bb35","sms_seydlitz","hms_argus","ijn_yamato","dkm_bismarck","uss_enterprise_cv6","hms_hood","ijn_akagi","uss_missouri_bb63","uss_johnston_dd557","u47","hms_belfast","ss_jeremiah_obrien","ijn_i400","hnlms_de_ruyter","uss_gerald_ford_cvn78","kri_rem_331","uss_zumwalt_ddg1000","pyotr_velikiy","hms_queen_elizabeth_r08","type055_nanchang","uss_ohio_ssgn726","icon_of_the_seas","ever_given","arktika_project22220","prelude_flng","usns_mercy_tah19","rrs_sir_david_attenborough"])
+    expected_ids = set(["hms_dreadnought","sms_emden","hms_queen_mary","sms_goeben","hms_iron_duke","sm_u9","hmhs_britannic","uss_texas_bb35","sms_seydlitz","hms_argus","ijn_yamato","dkm_bismarck","uss_enterprise_cv6","hms_hood","ijn_akagi","uss_missouri_bb63","uss_johnston_dd557","u47","hms_belfast","uss_fletcher_dd445","ijn_i400","hnlms_de_ruyter","uss_gerald_ford_cvn78","kri_rem_331","uss_zumwalt_ddg1000","pyotr_velikiy","hms_queen_elizabeth_r08","type055_nanchang","uss_ohio_ssgn726","hms_daring_d32","uss_nimitz_cvn68","js_maya_ddg179","ins_vikramaditya_r33","usns_mercy_tah19","kri_igusti_ngurah_rai_332"])
     if set(ship_ids) != expected_ids:
         raise SystemExit("Catalogue IDs do not match the requested 35 vessels")
     if any(not isinstance(ship["combat_capable"], bool) for ship in ships):
         raise SystemExit("combat_capable must be a boolean for every vessel")
+    hospital_ids = {"hmhs_britannic", "usns_mercy_tah19"}
+    if {ship["id"] for ship in ships if ship["role"] == "hospital_ship"} != hospital_ids:
+        raise SystemExit("Only HMHS Britannic and USNS Mercy should be hospital ships")
+    if any(not ship["combat_capable"] for ship in ships if ship["id"] not in hospital_ids):
+        raise SystemExit("All non-hospital catalogue vessels must be combat-capable")
     if any(not ship["historical_story"].strip() for ship in ships):
         raise SystemExit("Every vessel must have a historical story")
 
