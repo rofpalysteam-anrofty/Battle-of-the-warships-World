@@ -544,6 +544,31 @@ func _build_hud() -> void:
 	layer.add_child(fire)
 	fire_button = fire
 
+	# Dedicated camera controls for touch devices: zoom and restore chase view.
+	var zoom_in := Button.new()
+	zoom_in.text = "ZOOM +"
+	zoom_in.position = Vector2(450, 635)
+	zoom_in.size = Vector2(100, 48)
+	zoom_in.add_theme_font_size_override("font_size", 17)
+	zoom_in.pressed.connect(func() -> void: _adjust_camera_zoom(-2.5))
+	layer.add_child(zoom_in)
+
+	var zoom_out := Button.new()
+	zoom_out.text = "ZOOM -"
+	zoom_out.position = Vector2(558, 635)
+	zoom_out.size = Vector2(100, 48)
+	zoom_out.add_theme_font_size_override("font_size", 17)
+	zoom_out.pressed.connect(func() -> void: _adjust_camera_zoom(2.5))
+	layer.add_child(zoom_out)
+
+	var camera_reset := Button.new()
+	camera_reset.text = "CAMERA RESET"
+	camera_reset.position = Vector2(666, 635)
+	camera_reset.size = Vector2(145, 48)
+	camera_reset.add_theme_font_size_override("font_size", 15)
+	camera_reset.pressed.connect(_reset_camera_view)
+	layer.add_child(camera_reset)
+
 	var torpedo := Button.new()
 	torpedo.text = "TORPEDO"
 	torpedo.position = Vector2(1040, 485)
@@ -1224,6 +1249,15 @@ func _update_camera(delta: float) -> void:
 	var desired := player.global_position + orbit * Vector3(0, 9.5 + camera_pitch_offset * 12.0, camera_zoom)
 	camera.global_position = camera.global_position.lerp(desired, minf(1.0, delta * 3.0))
 	camera.look_at(player.global_position + Vector3(0, 1.8, 0), Vector3.UP)
+
+func _adjust_camera_zoom(amount: float) -> void:
+	camera_zoom = clampf(camera_zoom + amount, 10.0, 38.0)
+
+func _reset_camera_view() -> void:
+	camera_zoom = normal_camera_zoom
+	camera_yaw_offset = 0.0
+	camera_pitch_offset = 0.0
+	status_label.text = "CAMERA • CHASE VIEW RESTORED"
 
 func _increase_throttle() -> void:
 	var current_index := throttle_levels.find(throttle_level)
