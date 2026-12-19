@@ -96,10 +96,18 @@ static func _deck(parent: Node3D, s: Vector3, era: String) -> void:
 	_box(parent, Vector3(s.x * 0.58, 0.10, s.z * 0.16), Vector3(0, 1.10, -s.z * 0.34), _mat(_deck_color(era), 0.22, 0.72))
 	_box(parent, Vector3(s.x * 0.46, 0.12, s.z * 0.10), Vector3(0, 1.12, s.z * 0.34), _mat(DECK, 0.22, 0.74))
 	for side in [-1.0, 1.0]:
-		_box(parent, Vector3(0.12, 0.16, s.z * 0.72), Vector3(side * s.x * 0.43, 1.02, 0), _mat(LIGHT))
-		for index in range(5):
-			var z := -s.z * 0.36 + float(index) * s.z * 0.18
-			_box(parent, Vector3(0.08, 0.12, 0.55), Vector3(side * s.x * 0.40, 1.13, z), _mat(DARK))
+		# Slim bulwarks with repeated stanchions read as ship railings at battle camera distance.
+		_box(parent, Vector3(0.055, 0.22, s.z * 0.72), Vector3(side * s.x * 0.43, 1.04, 0), _mat(LIGHT))
+		_box(parent, Vector3(0.045, 0.045, s.z * 0.72), Vector3(side * s.x * 0.43, 1.19, 0), _mat(LIGHT))
+		for index in range(17):
+			var z := -s.z * 0.34 + float(index) * s.z * 0.68 / 16.0
+			_box(parent, Vector3(0.035, 0.25, 0.035), Vector3(side * s.x * 0.43, 1.15, z), _mat(MID))
+	# Repeated deck access hatches and mooring fittings add scale cues.
+	for index in range(6):
+		var z := -s.z * 0.30 + float(index) * s.z * 0.12
+		_box(parent, Vector3(s.x * 0.22, 0.025, 0.32), Vector3(0, 1.065, z), _mat(DARK))
+		for side in [-1.0, 1.0]:
+			_box(parent, Vector3(0.16, 0.12, 0.16), Vector3(side * s.x * 0.34, 1.12, z), _mat(LIGHT))
 
 static func _bridge(parent: Node3D, role: String, era: String) -> void:
 	var width := 2.1
