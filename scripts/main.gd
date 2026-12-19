@@ -25,6 +25,7 @@ var torpedo_button: Button
 var score := 0
 var ocean_time := 0.0
 var enemy_fire_timers: Dictionary = {}
+var enemy_torpedo_timers: Dictionary = {}
 var battle_over := false
 var ship_profiles: Dictionary = {}
 var ship_catalog: Array = []
@@ -122,6 +123,7 @@ func _build_enemies() -> void:
 		enemy.set_ship_type(str(profile["role"]), str(profile["era"]))
 		enemies.append(enemy)
 		enemy_fire_timers[enemy.get_instance_id()] = 1.5 + float(i) * 0.7
+		enemy_torpedo_timers[enemy.get_instance_id()] = 5.0 + float(i) * 1.1
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -318,6 +320,17 @@ func _update_enemy_ai(delta: float) -> void:
 			shell.hit.connect(_on_shell_hit)
 			add_child(shell)
 			shells.append(shell)
+		enemy_torpedo_timers[key] = float(enemy_torpedo_timers.get(key, 7.0)) - delta
+		if to_player.length() >= 28.0 and to_player.length() < 88.0 and float(enemy_torpedo_timers[key]) <= 0.0:
+			enemy_torpedo_timers[key] = 7.0 + randf() * 4.0
+			var torpedo := TorpedoScript.new()
+			torpedo.position = enemy.global_position + to_player.normalized() * 8.0 + Vector3(0, 0.3, 0)
+			torpedo.direction = to_player.normalized()
+			torpedo.fired_by_player = false
+			torpedo.damage = enemy.torpedo_damage
+			torpedo.hit.connect(_on_enemy_torpedo_hit.bind(torpedo.damage))
+			add_child(torpedo)
+			shells.append(torpedo)
 
 func _on_shell_hit(target: Node3D) -> void:
 	if not is_instance_valid(target):
@@ -336,6 +349,7 @@ func _on_shell_hit(target: Node3D) -> void:
 func _on_enemy_destroyed(enemy: Node3D) -> void:
 	enemies.erase(enemy)
 	enemy_fire_timers.erase(enemy.get_instance_id())
+	enemy_torpedo_timers.erase(enemy.get_instance_id())
 	if enemies.is_empty():
 		battle_over = true
 		status_label.text = "VICTORY  •  ALL HOSTILES DESTROYED"
@@ -375,6 +389,16 @@ func _on_torpedo_hit(target: Node3D) -> void:
 		target.take_damage(player.torpedo_damage)
 		if target.health <= 0.0:
 			score += 150
+
+func _on_enemy_torpedo_hit(target: Node3D, damage: float) -> void:
+	if not is_instance_valid(target) or target != player:
+		return
+	_spawn_explosion(target.global_position + Vector3.UP * 0.5, Color(1.0, 0.35, 0.12))
+	# Submerging helps evade surface-launched torpedoes, but does not grant immunity.
+	player.take_damage(damage * (0.5 if player.is_submerged else 1.0))
+	if player.health <= 0.0:
+		battle_over = true
+		status_label.text = "SHIP LOST • TORPEDO IMPACT • TAP FIRE TO RESTART"
 
 func _spawn_explosion(at: Vector3, tint: Color) -> void:
 	var blast := ExplosionScript.new()
