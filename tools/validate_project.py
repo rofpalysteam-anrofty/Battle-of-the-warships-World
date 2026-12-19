@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILE_FILE = ROOT / "data" / "ship_profiles.json"
 MAIN_FILE = ROOT / "scripts" / "main.gd"
 SHIP_FILE = ROOT / "scripts" / "ship.gd"
+MEDICAL_FILE = ROOT / "scripts" / "medical_support.gd"
 SHIP_COMPONENTS_FILE = ROOT / "scripts" / "ship_components.gd"
 AIRCRAFT_FILE = ROOT / "scripts" / "aircraft.gd"
 SHADER_FILE = ROOT / "shaders" / "ocean.gdshader"
@@ -56,12 +57,18 @@ def main() -> None:
     main_source = MAIN_FILE.read_text(encoding="utf-8")
     ship_source = SHIP_FILE.read_text(encoding="utf-8")
     components_source = SHIP_COMPONENTS_FILE.read_text(encoding="utf-8")
+    medical_source = MEDICAL_FILE.read_text(encoding="utf-8")
     shader_source = SHADER_FILE.read_text(encoding="utf-8")
     aircraft_source = AIRCRAFT_FILE.read_text(encoding="utf-8")
     checks = {
         "profile loader": "_load_ship_profiles()" in main_source,
         "historical vessel metadata": all(key in ships[0] for key in ("country", "vessel_type", "war_context", "historical_story", "combat_capable")),
+        "medical support script exists": MEDICAL_FILE.exists(),
         "historical vessel HUD": "ship_lore_label.text" in main_source and "profile[\"historical_story\"]" in main_source and "profile[\"war_context\"]" in main_source,
+        "hospital ship model": all(ship["role"] == "hospital_ship" for ship in ships if ship["id"] in ("hmhs_britannic", "usns_mercy_tah19")) and "static func _hospital_ship(parent: Node3D)" in components_source,
+        "hospital ship healing controller": "func _try_heal_target()" in medical_source and "heal_fraction" in medical_source and "_play_healing_pulse()" in medical_source,
+        "medical support toggle": "func _toggle_medical_support()" in main_source and "medical_support.configure(player, player_max_health)" in main_source,
+        "civilian vessels excluded from hostile waves": "bool(profile.get(\"combat_capable\", true))" in main_source,
         "ship selection": "func _select_ship(index: int)" in main_source,
         "class selection": "func _select_ship_class(class_id: String)" in main_source,
         "ship model rebuild": "func _rebuild_model()" in ship_source,
