@@ -1,0 +1,20 @@
+{
+  "WWI": {
+    "speed": 10,
+    "cannon_damage": 42,
+    "torpedo_damage": 48,
+    "description": "Kapal era Perang Dunia I: lambat, lambung kuat, meriam berat."
+  },
+  "WWII": {
+    "speed": 13,
+    "cannon_damage": 35,
+    "torpedo_damage": 55,
+    "description": "Kapal era Perang Dunia II: seimbang untuk meriam dan torpedo."
+  },
+  "MODERN": {
+    "speed": 17,
+    "cannon_damage": 30,
+    "torpedo_damage": 65,
+    "description": "Kapal modern: cepat dan unggul dalam serangan torpedo."
+  }
+}
