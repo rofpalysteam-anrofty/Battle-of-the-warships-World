@@ -61,6 +61,11 @@ var mission_total := 0
 var mission_destroyed := 0
 var mission_wave := 1
 var mission_generation := 0
+var menu_panel: PanelContainer
+var menu_content: Label
+var menu_page := "HOME"
+var selected_team := "ALLIED FLEET"
+var high_graphics := true
 const MISSION_WAVES := 3
 
 func _ready() -> void:
@@ -385,9 +390,104 @@ func _build_hud() -> void:
 	_add_move_button(layer, "◀", Vector2(25, 580), Vector2(-1, 0))
 	_add_move_button(layer, "▶", Vector2(205, 580), Vector2(1, 0))
 
+	var menu_button := Button.new()
+	menu_button.text = "☰ MENU"
+	menu_button.position = Vector2(18, 190)
+	menu_button.size = Vector2(150, 48)
+	menu_button.pressed.connect(_toggle_menu)
+	layer.add_child(menu_button)
+
+	menu_panel = PanelContainer.new()
+	menu_panel.position = Vector2(390, 165)
+	menu_panel.size = Vector2(500, 390)
+	menu_panel.visible = false
+	layer.add_child(menu_panel)
+	var menu_box := VBoxContainer.new()
+	menu_box.add_theme_constant_override("separation", 12)
+	menu_panel.add_child(menu_box)
+	var menu_title := Label.new()
+	menu_title.text = "BATTLE OF THE WARSHIPS  •  COMMAND"
+	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_title.add_theme_font_size_override("font_size", 22)
+	menu_box.add_child(menu_title)
+	var page_tabs := HBoxContainer.new()
+	menu_box.add_child(page_tabs)
+	for page in ["HOME", "FLEET", "TEAM", "SETTINGS"]:
+		var tab := Button.new()
+		tab.text = page
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.pressed.connect(_show_menu_page.bind(page))
+		page_tabs.add_child(tab)
+	menu_content = Label.new()
+	menu_content.custom_minimum_size = Vector2(450, 150)
+	menu_content.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_content.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	menu_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu_box.add_child(menu_content)
+	var menu_actions := HBoxContainer.new()
+	menu_box.add_child(menu_actions)
+	var previous_ship := Button.new()
+	previous_ship.text = "◀ PREVIOUS SHIP"
+	previous_ship.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	previous_ship.pressed.connect(func() -> void: _select_ship(selected_ship_index - 1); _show_menu_page("FLEET"))
+	menu_actions.add_child(previous_ship)
+	var next_ship := Button.new()
+	next_ship.text = "NEXT SHIP ▶"
+	next_ship.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_ship.pressed.connect(func() -> void: _select_ship(selected_ship_index + 1); _show_menu_page("FLEET"))
+	menu_actions.add_child(next_ship)
+	var close_menu := Button.new()
+	close_menu.text = "RESUME BATTLE"
+	close_menu.pressed.connect(_toggle_menu)
+	menu_box.add_child(close_menu)
+	_show_menu_page("HOME")
+
 	# Keep the fixed 16:9 HUD layout proportional on extra-wide and compact phones.
 	_fit_hud_to_viewport(layer)
 	get_viewport().size_changed.connect(_fit_hud_to_viewport.bind(layer))
+
+func _toggle_menu() -> void:
+	if is_instance_valid(menu_panel):
+		menu_panel.visible = not menu_panel.visible
+
+func _show_menu_page(page: String) -> void:
+	menu_page = page
+	if not is_instance_valid(menu_content):
+		return
+	match page:
+		"HOME":
+			menu_content.text = "COMMAND BRIDGE\\nChoose a battle era above, then resume the battle.\\nCurrent campaign: %s • Wave %d/%d" % [mission_era, mission_wave, MISSION_WAVES]
+		"FLEET":
+			if not ship_catalog.is_empty():
+				var profile: Dictionary = ship_catalog[selected_ship_index]
+				menu_content.text = "FLEET SELECTION  •  %d / %d\\n%s\\n%s • %s\\n%s" % [selected_ship_index + 1, ship_catalog.size(), profile.get("name", "WARSHIP"), profile.get("era", ""), profile.get("country", ""), profile.get("vessel_type", "")]
+			else:
+				menu_content.text = "FLEET DATA UNAVAILABLE"
+		"TEAM":
+			menu_content.text = "FLEET COMMAND\\nSELECTED SIDE: %s\\nChoose your fleet identity." % selected_team
+		"SETTINGS":
+			menu_content.text = "DISPLAY SETTINGS\\nGraphics preset: %s\\nCamera field of view: %d°\\nUse the button below to switch the visual preset." % ["HIGH" if high_graphics else "PERFORMANCE", int(camera.fov) if is_instance_valid(camera) else 62]
+		var _:
+			menu_content.text = "COMMAND"
+	if menu_page == "TEAM":
+		var team_button := Button.new()
+		team_button.text = "SWITCH TEAM"
+		team_button.pressed.connect(func() -> void:
+			selected_team = "AXIS FLEET" if selected_team == "ALLIED FLEET" else "ALLIED FLEET"
+			_show_menu_page("TEAM")
+		)
+		# Reuse the menu content area; team switching is exposed through a contextual action.
+		menu_content.add_child(team_button)
+	elif menu_page == "SETTINGS":
+		var graphics_button := Button.new()
+		graphics_button.text = "TOGGLE GRAPHICS PRESET"
+		graphics_button.pressed.connect(func() -> void:
+			high_graphics = not high_graphics
+			if is_instance_valid(camera):
+				camera.fov = 62.0 if high_graphics else 68.0
+			_show_menu_page("SETTINGS")
+		)
+		menu_content.add_child(graphics_button)
 
 func _fit_hud_to_viewport(layer: CanvasLayer) -> void:
 	if not is_instance_valid(layer):
