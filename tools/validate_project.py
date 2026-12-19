@@ -55,7 +55,7 @@ def main() -> None:
         "ship model rebuild": "func _rebuild_model()" in ship_source,
         "ocean shader": "shader_type spatial;" in shader_source,
         "ship role silhouettes": "func _build_type_details()" in ship_source,
-        "enemy fleet profiles": "var profile: Dictionary = ship_catalog[candidate_index]" in main_source and "func _start_mission(era: String)" in main_source,
+        "enemy fleet profiles": "var profile: Dictionary = candidates[candidate_index]" in main_source and "func _start_mission(era: String) -> void:" in main_source and "func _build_enemies() -> void:" in main_source,
         "carrier airstrike": "func launch_airstrike()" in main_source and "strike_hit.emit(target)" in aircraft_source,
         "submarine dive": "func set_submerged(active: bool)" in ship_source and "func toggle_submarine_dive()" in main_source,
         "submarine sonar": "func sonar_ping()" in main_source and "SONAR PING" in main_source,
