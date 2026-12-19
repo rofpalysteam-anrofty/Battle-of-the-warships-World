@@ -67,6 +67,7 @@ def main() -> None:
         "enemy aircraft target": "aircraft.target = player" in main_source and "aircraft.damage = 32.0" in main_source,
         "enemy fleet manoeuvres": "Enemy fleet manoeuvres to keep combat distance" in main_source and "flank_direction" in main_source,
         "cannon auto-aim": "func _get_nearest_enemy(max_range: float)" in main_source and "aim_direction = (target.global_position" in main_source,
+        "manual target lock": "func lock_next_target() -> void:" in main_source and 'lock_btn.text = "LOCK TARGET"' in main_source and "locked_target = candidates[(current_index + 1) % candidates.size()]" in main_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
