@@ -2,6 +2,7 @@ extends Node3D
 
 const ShipScript = preload("res://scripts/ship.gd")
 const ShellScript = preload("res://scripts/shell.gd")
+const TorpedoScript = preload("res://scripts/torpedo.gd")
 
 var player: Node3D
 var camera: Camera3D
@@ -12,6 +13,8 @@ var status_label: Label
 var fire_button: Button
 var move_vector := Vector2.ZERO
 var fire_cooldown := 0.0
+var torpedo_cooldown := 0.0
+var torpedo_button: Button
 var score := 0
 var ocean_time := 0.0
 var enemy_fire_timers: Dictionary = {}
@@ -27,6 +30,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	ocean_time += delta
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
+	torpedo_cooldown = maxf(0.0, torpedo_cooldown - delta)
 	_update_player(delta)
 	_update_camera(delta)
 	_update_enemy_ai(delta)
@@ -124,6 +128,15 @@ func _build_hud() -> void:
 	fire.pressed.connect(fire_cannon)
 	layer.add_child(fire)
 	fire_button = fire
+
+	var torpedo := Button.new()
+	torpedo.text = "TORPEDO"
+	torpedo.position = Vector2(1040, 485)
+	torpedo.size = Vector2(190, 70)
+	torpedo.add_theme_font_size_override("font_size", 21)
+	torpedo.pressed.connect(fire_torpedo)
+	layer.add_child(torpedo)
+	torpedo_button = torpedo
 
 	var controls := Label.new()
 	controls.text = "MOVE: WASD / ARROWS     AIM: SHIP DIRECTION"
@@ -225,3 +238,24 @@ func _update_hud() -> void:
 	if is_instance_valid(player):
 		hud.text = "DESTINY  |  HULL %d%%  |  HOSTILES %d  |  SCORE %04d" % [int(player.health), enemies.size(), score]
 		fire_button.disabled = fire_cooldown > 0.0
+		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over
+
+func fire_torpedo() -> void:
+	if battle_over or torpedo_cooldown > 0.0:
+		return
+	torpedo_cooldown = 8.0
+	var torpedo := TorpedoScript.new()
+	torpedo.position = player.global_position + (-player.global_transform.basis.z * 8.0) + Vector3(0, 0.3, 0)
+	torpedo.direction = -player.global_transform.basis.z
+	torpedo.fired_by_player = true
+	torpedo.hit.connect(_on_torpedo_hit)
+	add_child(torpedo)
+	shells.append(torpedo)
+
+func _on_torpedo_hit(target: Node3D) -> void:
+	if not is_instance_valid(target):
+		return
+	if target in enemies:
+		target.take_damage(55.0)
+		if target.health <= 0.0:
+			score += 150
