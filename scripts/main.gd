@@ -21,6 +21,9 @@ var airstrike_button: Button
 var dive_button: Button
 var sonar_button: Button
 var sonar_cooldown := 0.0
+var defense_cooldown := 0.0
+var defense_time_left := 0.0
+var defense_button: Button
 var torpedo_button: Button
 var score := 0
 var ocean_time := 0.0
@@ -46,6 +49,8 @@ func _process(delta: float) -> void:
 	torpedo_cooldown = maxf(0.0, torpedo_cooldown - delta)
 	airstrike_cooldown = maxf(0.0, airstrike_cooldown - delta)
 	sonar_cooldown = maxf(0.0, sonar_cooldown - delta)
+	defense_cooldown = maxf(0.0, defense_cooldown - delta)
+	defense_time_left = maxf(0.0, defense_time_left - delta)
 	_update_player(delta)
 	_update_camera(delta)
 	_update_enemy_ai(delta)
@@ -185,6 +190,15 @@ func _build_hud() -> void:
 	sonar.pressed.connect(sonar_ping)
 	layer.add_child(sonar)
 	sonar_button = sonar
+
+	var defense := Button.new()
+	defense.text = "AA DEFENSE"
+	defense.position = Vector2(1040, 145)
+	defense.size = Vector2(190, 70)
+	defense.add_theme_font_size_override("font_size", 20)
+	defense.pressed.connect(activate_defense)
+	layer.add_child(defense)
+	defense_button = defense
 
 	var class_label := Label.new()
 	class_label.text = "SELECT CLASS"
@@ -337,7 +351,8 @@ func _on_shell_hit(target: Node3D) -> void:
 		return
 	_spawn_explosion(target.global_position + Vector3.UP * 1.2, Color(1.0, 0.42, 0.08))
 	if target == player:
-		player.take_damage(6.0 if player.is_submerged else 12.0)
+		var shell_damage := 6.0 if player.is_submerged else 12.0
+		player.take_damage(shell_damage * (0.25 if defense_time_left > 0.0 else 1.0))
 		if player.health <= 0.0:
 			battle_over = true
 			status_label.text = "SHIP LOST  •  TAP FIRE TO RESTART"
@@ -364,6 +379,8 @@ func _update_hud() -> void:
 		airstrike_button.disabled = airstrike_cooldown > 0.0 or battle_over or not _selected_ship_can_launch_aircraft()
 		dive_button.disabled = battle_over or player.ship_type != "submarine"
 		sonar_button.disabled = battle_over or sonar_cooldown > 0.0 or player.ship_type != "submarine"
+		defense_button.disabled = battle_over or defense_cooldown > 0.0 or not _selected_ship_can_defend()
+		defense_button.text = "AA ACTIVE %ds" % int(ceil(defense_time_left)) if defense_time_left > 0.0 else "AA DEFENSE"
 		if player.ship_type == "submarine":
 			dive_button.text = "SURFACE" if player.is_submerged else "DIVE"
 		else:
@@ -395,7 +412,10 @@ func _on_enemy_torpedo_hit(target: Node3D, damage: float) -> void:
 		return
 	_spawn_explosion(target.global_position + Vector3.UP * 0.5, Color(1.0, 0.35, 0.12))
 	# Submerging helps evade surface-launched torpedoes, but does not grant immunity.
-	player.take_damage(damage * (0.5 if player.is_submerged else 1.0))
+	var torpedo_multiplier := 0.5 if player.is_submerged else 1.0
+	if defense_time_left > 0.0:
+		torpedo_multiplier *= 0.7
+	player.take_damage(damage * torpedo_multiplier)
 	if player.health <= 0.0:
 		battle_over = true
 		status_label.text = "SHIP LOST • TORPEDO IMPACT • TAP FIRE TO RESTART"
@@ -452,6 +472,19 @@ func toggle_submarine_dive() -> void:
 		return
 	player.set_submerged(not player.is_submerged)
 	status_label.text = "SUBMERGED • INCOMING CANNON DAMAGE REDUCED" if player.is_submerged else "SUBMARINE AT SURFACE"
+
+func _selected_ship_can_defend() -> bool:
+	if ship_catalog.is_empty():
+		return false
+	var role := str(ship_catalog[selected_ship_index].get("role", ""))
+	return role in ["destroyer", "frigate", "cruiser", "missile_destroyer", "aircraft_carrier", "amphibious_assault"]
+
+func activate_defense() -> void:
+	if battle_over or defense_cooldown > 0.0 or not _selected_ship_can_defend():
+		return
+	defense_cooldown = 22.0
+	defense_time_left = 6.0
+	status_label.text = "AIR DEFENSE ACTIVE • INCOMING WEAPON DAMAGE REDUCED"
 
 func _selected_ship_can_launch_aircraft() -> bool:
 	if ship_catalog.is_empty():
