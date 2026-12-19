@@ -136,6 +136,8 @@ func _build_player() -> void:
 	player.ship_class = "WWII"
 	if not ship_catalog.is_empty():
 		player_max_health = float(ship_catalog[selected_ship_index].get("health", 100.0))
+	player.max_health = player_max_health
+	player.health = player_max_health
 	player.position = Vector3(0, 0, 0)
 	add_child(player)
 
@@ -202,7 +204,8 @@ func _start_mission(era: String) -> void:
 		enemy.set_meta("catalog_id", str(profile["id"]))
 		enemy.position = Vector3(-46.0 + i * 23.0, 0, -62.0 - (i % 2) * 24.0)
 		enemy.rotation.y = PI
-		enemy.health = float(profile["health"])
+		enemy.max_health = float(profile["health"])
+		enemy.health = enemy.max_health
 		enemy.move_speed = float(profile["speed"])
 		enemy.cannon_damage = float(profile["cannon_damage"])
 		enemy.torpedo_damage = float(profile["torpedo_damage"])
@@ -428,6 +431,7 @@ func _select_ship(index: int) -> void:
 	player.ship_name = str(profile["name"])
 	selected_ship_combat_capable = bool(profile.get("combat_capable", true))
 	player_max_health = float(profile["health"])
+	player.max_health = player_max_health
 	player.set_ship_type(str(profile["role"]), str(profile["era"]))
 	player.health = float(profile["health"])
 	player.move_speed = float(profile["speed"])
