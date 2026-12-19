@@ -40,4 +40,3 @@ func tick(delta: float) -> void:
 	var direction := offset.normalized()
 	global_position += direction * speed * delta
 	look_at(global_position + direction, Vector3.UP)
-	global_position.y = 10.0 + sin(_age * 2.0) * 0.8
