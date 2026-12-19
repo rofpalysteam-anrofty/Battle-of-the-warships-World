@@ -159,19 +159,19 @@ var controls := Label.new()
 	_add_move_button(layer, "◀", Vector2(25, 580), Vector2(-1, 0))
 	_add_move_button(layer, "▶", Vector2(205, 580), Vector2(1, 0))
 
-func _add_class_button(layer: CanvasLayer, class_name: String, at: Vector2) -> void:
+func _add_class_button(layer: CanvasLayer, class_id: String, at: Vector2) -> void:
 	var btn := Button.new()
-	btn.text = class_name
+	btn.text = class_id
 	btn.position = at
 	btn.size = Vector2(90, 42)
-	btn.pressed.connect(func() -> void: _select_ship_class(class_name))
+	btn.pressed.connect(func() -> void: _select_ship_class(class_id))
 	layer.add_child(btn)
 
-func _select_ship_class(class_name: String) -> void:
+func _select_ship_class(class_id: String) -> void:
 	if battle_over or not is_instance_valid(player):
 		return
-	player.ship_class = class_name
-	match class_name:
+	player.ship_class = class_id
+	match class_id:
 		"WWI":
 			player.move_speed = 10.0
 			player.cannon_damage = 42.0
@@ -184,7 +184,7 @@ func _select_ship_class(class_name: String) -> void:
 			player.move_speed = 17.0
 			player.cannon_damage = 30.0
 			player.torpedo_damage = 65.0
-	status_label.text = "%s CLASS SELECTED" % class_name
+	status_label.text = "%s CLASS SELECTED" % class_id
 func _add_move_button(layer: CanvasLayer, caption: String, at: Vector2, direction: Vector2) -> void:
 	var btn := Button.new()
 	btn.text = caption
