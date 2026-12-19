@@ -56,8 +56,8 @@ func _ready() -> void:
 	_load_ship_profiles()
 	_build_world()
 	_build_player()
-	_build_enemies()
 	_build_hud()
+	_build_enemies()
 	_select_ship(selected_ship_index)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
