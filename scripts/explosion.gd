@@ -25,6 +25,7 @@ func tick(delta: float) -> void:
 	age += delta
 	var progress := clampf(age / duration, 0.0, 1.0)
 	scale = Vector3.ONE * (0.4 + progress * 4.0)
-	_material.albedo_color.a = 0.9 * (1.0 - progress)
+	var faded := Color(tint.r, tint.g, tint.b, 0.9 * (1.0 - progress))
+	_material.albedo_color = faded
 	if age >= duration:
 		queue_free()
