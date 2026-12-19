@@ -280,6 +280,7 @@ static func _johnston_dd557(parent: Node3D) -> void:
 	_windows(parent, 1.85, Vector3(0, 2.42, 1.58))
 	_mast(parent, Vector3(0, 2.95, -0.05), 3.35, true)
 	_radar(parent, Vector3(0, 5.95, -0.05), 0.72)
+	_johnston_signal_details(parent)
 	# Two quintuple 21-inch torpedo mounts, athwartships amidships.
 	_johnston_torpedo_mount(parent, Vector3(0, 1.38, -1.95))
 	_johnston_torpedo_mount(parent, Vector3(0, 1.38, 2.95))
@@ -306,6 +307,26 @@ static func _johnston_dd557(parent: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		_box(parent, Vector3(0.08, 0.34, 0.52), Vector3(side * 1.73, 0.05, -5.95), _mat(DARK))
 		_box(parent, Vector3(0.07, 0.24, 0.34), Vector3(side * 1.76, 0.30, 2.15), _mat(MID))
+
+static func _johnston_signal_details(parent: Node3D) -> void:
+	# Additional Fletcher-class bridge and mast fittings for close-up inspection.
+	_box(parent, Vector3(1.45, 0.10, 0.12), Vector3(0, 5.15, -0.05), _mat(DARK))
+	_box(parent, Vector3(0.10, 0.10, 1.10), Vector3(0, 5.15, -0.05), _mat(DARK))
+	for side in [-1.0, 1.0]:
+		var stay := _box(parent, Vector3(0.045, 2.35, 0.045), Vector3(side * 0.56, 4.25, -0.05), _mat(LIGHT))
+		stay.rotation.z = side * -0.22
+		_cylinder(parent, 0.09, 0.11, 0.18, Vector3(side * 0.72, 3.08, 1.58), _mat(DARK))
+		_box(parent, Vector3(0.26, 0.18, 0.22), Vector3(side * 0.72, 3.22, 1.58), _mat(LIGHT))
+	# Bridge wing signal lamps and deck-level capstan details.
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.16, 0.14, 0.16), Vector3(side * 1.42, 2.34, 1.15), _mat(YELLOW))
+		_cylinder(parent, 0.13, 0.16, 0.18, Vector3(side * 1.38, 1.12, -5.85), _mat(DARK))
+		_cylinder(parent, 0.07, 0.09, 0.20, Vector3(side * 1.38, 1.28, -5.85), _mat(LIGHT))
+	# Low-profile deck hatches and ventilation grilles around the machinery spaces.
+	for z in [-1.25, -0.45, 0.55, 1.85, 4.85]:
+		_box(parent, Vector3(0.72, 0.035, 0.42), Vector3(0, 1.13, z), _mat(DARK))
+		for rib in range(4):
+			_box(parent, Vector3(0.58, 0.025, 0.035), Vector3(0, 1.16, z - 0.14 + float(rib) * 0.09), _mat(LIGHT))
 
 static func _johnston_underwater_gear(parent: Node3D) -> void:
 	for side in [-1.0, 1.0]:
