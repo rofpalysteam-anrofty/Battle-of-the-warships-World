@@ -68,6 +68,7 @@ func _build_model() -> void:
 		_add_box(Vector3(0.18, 0.3, 0.7), Vector3(-2.05, 0.9, z), Color(0.72, 0.68, 0.48))
 	_build_class_details()
 	_build_type_details()
+	_add_ship_wake()
 
 func _build_class_details() -> void:
 	match ship_class:
@@ -244,3 +245,26 @@ func _add_critical_fire() -> void:
 	glow.light_energy = 2.2
 	glow.omni_range = 9.0
 	add_child(glow)
+
+func _add_ship_wake() -> void:
+	var wake := GPUParticles3D.new()
+	wake.name = "ShipWake"
+	wake.position = Vector3(0.0, -0.15, 6.5)
+	wake.amount = 42
+	wake.lifetime = 1.8
+	wake.emitting = true
+	var process := ParticleProcessMaterial.new()
+	process.direction = Vector3(0.0, 0.0, 1.0)
+	process.spread = 22.0
+	process.initial_velocity_min = 0.6
+	process.initial_velocity_max = 2.6
+	process.gravity = Vector3(0.0, -0.15, 0.0)
+	process.scale_min = 0.12
+	process.scale_max = 0.38
+	process.color = Color(0.68, 0.84, 0.91, 0.48)
+	wake.process_material = process
+	var foam := SphereMesh.new()
+	foam.radius = 0.2
+	foam.height = 0.4
+	wake.draw_pass_1 = foam
+	add_child(wake)
