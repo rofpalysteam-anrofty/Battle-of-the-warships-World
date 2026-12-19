@@ -32,7 +32,7 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          set -euo pipefail
+          set -eu
           echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" 
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then
