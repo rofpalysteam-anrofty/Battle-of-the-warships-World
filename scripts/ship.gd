@@ -9,6 +9,7 @@ var move_speed := 13.0
 var cannon_damage := 35.0
 var torpedo_damage := 55.0
 var ship_class := "WWII"
+var ship_type := "battleship"
 var _destroyed := false
 
 func _ready() -> void:
@@ -18,6 +19,14 @@ func set_ship_class(class_id: String) -> void:
 	if ship_class == class_id:
 		return
 	ship_class = class_id
+	_rebuild_model()
+
+func set_ship_type(type_id: String, class_id: String) -> void:
+	ship_type = type_id
+	ship_class = class_id
+	_rebuild_model()
+
+func _rebuild_model() -> void:
 	for child in get_children():
 		if child is MeshInstance3D:
 			remove_child(child)
@@ -52,6 +61,7 @@ func _build_model() -> void:
 		_add_box(Vector3(0.18, 0.3, 0.7), Vector3(2.05, 0.9, z), Color(0.72, 0.68, 0.48))
 		_add_box(Vector3(0.18, 0.3, 0.7), Vector3(-2.05, 0.9, z), Color(0.72, 0.68, 0.48))
 	_build_class_details()
+	_build_type_details()
 
 func _build_class_details() -> void:
 	match ship_class:
@@ -71,6 +81,27 @@ func _build_class_details() -> void:
 			for side in [-1.0, 1.0]:
 				_add_box(Vector3(0.9, 0.8, 1.5), Vector3(side * 1.35, 1.4, -2.8), Color(0.18, 0.24, 0.27))
 
+func _build_type_details() -> void:
+	match ship_type:
+		"aircraft_carrier":
+			_add_box(Vector3(3.2, 0.45, 10.0), Vector3(0, 2.3, -0.2), Color(0.30, 0.34, 0.36))
+			_add_box(Vector3(2.8, 0.12, 8.0), Vector3(0, 2.58, -0.2), Color(0.16, 0.20, 0.22))
+		"submarine":
+			_add_box(Vector3(1.5, 1.5, 3.0), Vector3(0, 1.5, 0.0), Color(0.12, 0.17, 0.19))
+		"destroyer", "frigate", "corvette", "patrol_boat":
+			_add_box(Vector3(1.5, 1.1, 2.4), Vector3(0, 2.1, 1.5), Color(0.32, 0.38, 0.40))
+			_add_box(Vector3(0.12, 2.0, 0.12), Vector3(0, 4.1, 1.4), Color(0.12, 0.15, 0.16))
+		"cruiser", "battlecruiser":
+			_add_funnel(Vector3(0, 2.0, -3.8), 2.1)
+			_add_box(Vector3(2.6, 0.7, 2.8), Vector3(0, 2.0, 2.8), Color(0.38, 0.41, 0.40))
+		"battleship", "dreadnought":
+			_add_gun(Vector3(0, 1.4, -2.4))
+			_add_gun(Vector3(0, 1.4, 4.8))
+		"amphibious_assault":
+			_add_box(Vector3(3.0, 0.6, 8.5), Vector3(0, 2.2, -0.2), Color(0.34, 0.39, 0.40))
+		"missile_destroyer":
+			_add_box(Vector3(2.0, 0.35, 2.4), Vector3(0, 1.7, -3.8), Color(0.15, 0.19, 0.21))
+			_add_box(Vector3(2.0, 0.35, 2.4), Vector3(0, 1.7, 3.8), Color(0.15, 0.19, 0.21))
 func _add_funnel(at: Vector3, height: float) -> void:
 	var funnel := MeshInstance3D.new()
 	var mesh := CylinderMesh.new()
