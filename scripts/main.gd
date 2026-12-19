@@ -640,11 +640,14 @@ func _show_menu_page(page: String) -> void:
 	menu_context_button.visible = false
 	match page:
 		"HOME":
-			menu_content.text = "COMMAND BRIDGE\nChoose a battle era above, then resume the battle.\nCurrent campaign: %s • Wave %d/%d" % [mission_era, mission_wave, MISSION_WAVES]
+			var home_profile: Dictionary = ship_catalog[selected_ship_index] if not ship_catalog.is_empty() else {}
+			menu_content.text = "COMMAND CENTER / HOME\nREADY FOR DEPLOYMENT\n\nSELECTED WARSHIP: %s\n%s • %s\n\nOpen FLEET to choose a ship, TEAM to select a side, or SETTINGS for visuals.\nCampaign: %s • Wave %d/%d" % [home_profile.get("name", "WARSHIP"), home_profile.get("era", ""), home_profile.get("country", ""), mission_era, mission_wave, MISSION_WAVES]
+			menu_context_button.text = "▶  START BATTLE"
+			menu_context_button.visible = true
 		"FLEET":
 			if not ship_catalog.is_empty():
 				var profile: Dictionary = ship_catalog[selected_ship_index]
-				menu_content.text = "FLEET SELECTION  •  %d / %d\n%s\n%s • %s\n%s" % [selected_ship_index + 1, ship_catalog.size(), profile.get("name", "WARSHIP"), profile.get("era", ""), profile.get("country", ""), profile.get("vessel_type", "")]
+				menu_content.text = "FLEET HANGAR / SHIP SELECTION\nSHIP %d OF %d\n\n%s\n%s • %s\nCLASS: %s\nHULL: %s HP • SPEED: %s\n\nUse PREVIOUS / NEXT SHIP to browse." % [selected_ship_index + 1, ship_catalog.size(), profile.get("name", "WARSHIP"), profile.get("era", ""), profile.get("country", ""), profile.get("vessel_type", ""), profile.get("health", "?"), profile.get("speed", "?")]
 			else:
 				menu_content.text = "FLEET DATA UNAVAILABLE"
 		"TEAM":
@@ -659,9 +662,9 @@ func _show_menu_page(page: String) -> void:
 			menu_content.text = "COMMAND"
 func _on_menu_context_pressed() -> void:
 	if menu_page == "HOME":
-			_start_mission(mission_era)
-			menu_panel.visible = false
-			menu_backdrop.visible = false
+		_start_mission(mission_era)
+		menu_panel.visible = false
+		menu_backdrop.visible = false
 	elif menu_page == "TEAM":
 		selected_team = "AXIS FLEET" if selected_team == "ALLIED FLEET" else "ALLIED FLEET"
 		_show_menu_page("TEAM")
