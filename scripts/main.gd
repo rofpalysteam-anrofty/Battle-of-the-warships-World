@@ -68,6 +68,24 @@ var menu_backdrop: ColorRect
 var menu_content: Label
 var menu_context_button: Button
 var menu_page := "HOME"
+var world_environment: WorldEnvironment
+var ocean_plane: MeshInstance3D
+var ocean_material: ShaderMaterial
+var sun_light: DirectionalLight3D
+var active_map_root: Node3D
+var current_map_index := -1
+var active_map_half_extent := 15000.0
+var active_map_name := "NORTH ATLANTIC APPROACH"
+
+const MAP_CATALOG := [
+	{"name":"NORTH ATLANTIC APPROACH","history":"North Atlantic convoy battles","size_km":36.0,"weather":"STORM / LOW CLOUD","sky_top":Color(0.045,0.085,0.14),"sky_horizon":Color(0.28,0.38,0.46),"fog":Color(0.34,0.45,0.54),"fog_density":0.0018,"sun":0.62,"wave":0.62,"wave_speed":0.82,"water":Color(0.004,0.025,0.055),"mid":Color(0.012,0.095,0.15),"crest":Color(0.55,0.68,0.72),"islands":[Vector3(-12,-8,2.2),Vector3(-9,10,1.4),Vector3(11,8,2.8),Vector3(14,-9,1.7)]},
+	{"name":"NORMANDY COAST","history":"Allied landings in Normandy","size_km":30.0,"weather":"DAWN MIST / LIGHT WIND","sky_top":Color(0.16,0.22,0.30),"sky_horizon":Color(0.68,0.58,0.48),"fog":Color(0.62,0.65,0.66),"fog_density":0.00135,"sun":0.88,"wave":0.28,"wave_speed":0.48,"water":Color(0.025,0.065,0.09),"mid":Color(0.08,0.19,0.22),"crest":Color(0.68,0.72,0.70),"islands":[Vector3(-10,-11,3.0),Vector3(-4,-12,2.0),Vector3(3,-12,2.4),Vector3(10,-11,3.2),Vector3(14,8,1.2)]},
+	{"name":"MIDWAY ATOLL","history":"Carrier battles around Midway","size_km":42.0,"weather":"TROPICAL CLEAR / TRADE WINDS","sky_top":Color(0.08,0.30,0.53),"sky_horizon":Color(0.52,0.72,0.79),"fog":Color(0.55,0.72,0.78),"fog_density":0.00055,"sun":1.55,"wave":0.24,"wave_speed":0.56,"water":Color(0.005,0.10,0.16),"mid":Color(0.015,0.29,0.34),"crest":Color(0.62,0.83,0.82),"islands":[Vector3(-7,-4,1.3),Vector3(-5,-2,0.8),Vector3(8,6,1.1),Vector3(10,8,0.7),Vector3(-13,12,0.6),Vector3(13,-13,0.9)]},
+	{"name":"LEYTE GULF","history":"Battle of Leyte Gulf","size_km":48.0,"weather":"MONSOON CLOUD / ROUGH SEA","sky_top":Color(0.07,0.12,0.18),"sky_horizon":Color(0.34,0.40,0.43),"fog":Color(0.40,0.48,0.52),"fog_density":0.0015,"sun":0.78,"wave":0.52,"wave_speed":0.72,"water":Color(0.008,0.045,0.075),"mid":Color(0.035,0.16,0.19),"crest":Color(0.52,0.65,0.66),"islands":[Vector3(-15,-4,2.5),Vector3(-11,7,1.8),Vector3(-5,12,2.0),Vector3(7,-12,2.6),Vector3(13,-6,2.2),Vector3(15,8,1.8)]},
+	{"name":"NORWEGIAN FJORDS","history":"North Sea and Norwegian coastal operations","size_km":52.0,"weather":"COLD HAZE / OVERCAST","sky_top":Color(0.10,0.16,0.22),"sky_horizon":Color(0.40,0.48,0.52),"fog":Color(0.50,0.59,0.63),"fog_density":0.0019,"sun":0.72,"wave":0.34,"wave_speed":0.42,"water":Color(0.006,0.035,0.065),"mid":Color(0.025,0.12,0.17),"crest":Color(0.64,0.73,0.75),"islands":[Vector3(-13,-13,3.2),Vector3(-10,-5,2.8),Vector3(-7,4,2.5),Vector3(-3,13,3.1),Vector3(10,-11,2.6),Vector3(13,1,3.4),Vector3(10,13,2.3)]},
+	{"name":"MEDITERRANEAN THEATRE","history":"Mediterranean naval campaigns","size_km":56.0,"weather":"GOLDEN SUNSET / CALM SEA","sky_top":Color(0.20,0.25,0.39),"sky_horizon":Color(0.84,0.48,0.29),"fog":Color(0.68,0.53,0.44),"fog_density":0.0007,"sun":1.18,"wave":0.20,"wave_speed":0.38,"water":Color(0.008,0.055,0.10),"mid":Color(0.045,0.22,0.28),"crest":Color(0.72,0.72,0.65),"islands":[Vector3(-17,-6,2.6),Vector3(-12,-4,1.8),Vector3(11,10,2.4),Vector3(15,12,1.5),Vector3(16,-12,2.8)]},
+	{"name":"PACIFIC TYPHOON","history":"Late-war Pacific ocean campaigns","size_km":60.0,"weather":"TYPHOON / DARK SQUALLS","sky_top":Color(0.025,0.055,0.085),"sky_horizon":Color(0.18,0.25,0.30),"fog":Color(0.25,0.34,0.39),"fog_density":0.0022,"sun":0.38,"wave":0.78,"wave_speed":0.95,"water":Color(0.002,0.018,0.04),"mid":Color(0.008,0.075,0.11),"crest":Color(0.48,0.61,0.65),"islands":[Vector3(-20,-15,2.4),Vector3(-15,12,3.0),Vector3(-5,18,2.0),Vector3(11,-17,3.4),Vector3(18,-4,2.8),Vector3(20,15,2.2),Vector3(0,-22,1.8)]}
+]
 var selected_team := "ALLIED FLEET"
 var high_graphics := true
 var camera_zoom := 21.0
@@ -99,7 +117,6 @@ func _ready() -> void:
 	_build_world()
 	_build_player()
 	_build_hud()
-	_build_enemies()
 	_select_ship(selected_ship_index)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -159,7 +176,7 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _build_world() -> void:
-	var world_env := WorldEnvironment.new()
+	world_environment = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
@@ -183,30 +200,114 @@ func _build_world() -> void:
 	env.fog_light_color = Color(0.52, 0.66, 0.74)
 	env.fog_density = 0.00125
 	env.fog_sky_affect = 0.32
-	world_env.environment = env
-	add_child(world_env)
+	world_environment.environment = env
+	add_child(world_environment)
 
-	var water := MeshInstance3D.new()
+	ocean_plane = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(500, 500)
-	plane.subdivide_width = 32
-	plane.subdivide_depth = 32
-	water.mesh = plane
+	plane.size = Vector2(36000, 36000)
+	plane.subdivide_width = 128
+	plane.subdivide_depth = 128
+	ocean_plane.mesh = plane
 	var water_shader := load("res://shaders/ocean.gdshader") as Shader
-	var water_mat := ShaderMaterial.new()
-	water_mat.shader = water_shader
-	water.material_override = water_mat
-	water.position.y = -0.5
-	add_child(water)
+	ocean_material = ShaderMaterial.new()
+	ocean_material.shader = water_shader
+	ocean_plane.material_override = ocean_material
+	ocean_plane.position.y = -0.5
+	add_child(ocean_plane)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.35
-	sun.directional_shadow_max_distance = 180.0
-	sun.shadow_bias = 0.035
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.shadow_enabled = true
-	add_child(sun)
+	sun_light = DirectionalLight3D.new()
+	sun_light.rotation_degrees = Vector3(-48, -32, 0)
+	sun_light.light_energy = 1.35
+	sun_light.directional_shadow_max_distance = 18000.0
+	sun_light.shadow_bias = 0.035
+	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun_light.shadow_enabled = true
+	add_child(sun_light)
+
+func _apply_battle_map(map_index: int) -> void:
+	if map_index < 0 or map_index >= MAP_CATALOG.size():
+		return
+	var map_data: Dictionary = MAP_CATALOG[map_index]
+	active_map_name = str(map_data["name"])
+	var map_size_m: float = float(map_data["size_km"]) * 1000.0
+	active_map_half_extent = map_size_m * 0.5
+	var plane := ocean_plane.mesh as PlaneMesh
+	if is_instance_valid(plane):
+		plane.size = Vector2(map_size_m, map_size_m)
+		plane.subdivide_width = 128
+		plane.subdivide_depth = 128
+	var env := world_environment.environment
+	var sky := env.sky.sky_material as ProceduralSkyMaterial
+	if is_instance_valid(sky):
+		sky.sky_top_color = map_data["sky_top"]
+		sky.sky_horizon_color = map_data["sky_horizon"]
+		sky.ground_horizon_color = map_data["sky_horizon"].darkened(0.18)
+	env.fog_light_color = map_data["fog"]
+	env.fog_density = float(map_data["fog_density"])
+	env.ambient_light_color = map_data["sky_horizon"].lightened(0.12)
+	env.ambient_light_energy = 0.72 if float(map_data["sun"]) < 0.7 else 0.9
+	sun_light.light_energy = float(map_data["sun"])
+	sun_light.rotation_degrees = Vector3(-38.0 if float(map_data["sun"]) > 1.0 else -54.0, -32.0, 0.0)
+	ocean_material.set_shader_parameter("deep_color", map_data["water"])
+	ocean_material.set_shader_parameter("mid_color", map_data["mid"])
+	ocean_material.set_shader_parameter("crest_color", map_data["crest"])
+	ocean_material.set_shader_parameter("wave_height", float(map_data["wave"]))
+	ocean_material.set_shader_parameter("wave_speed", float(map_data["wave_speed"]))
+	if is_instance_valid(active_map_root):
+		active_map_root.queue_free()
+	active_map_root = Node3D.new()
+	active_map_root.name = "Battlefield_" + active_map_name.replace(" ", "_")
+	add_child(active_map_root)
+	_build_map_islands(map_data)
+	print("BATTLEFIELD LOADED: %s | %.0f x %.0f km | %s" % [active_map_name, map_data["size_km"], map_data["size_km"], map_data["weather"]])
+
+
+func _build_map_islands(map_data: Dictionary) -> void:
+	var island_index := 0
+	for island_data in map_data["islands"]:
+		island_index += 1
+		var island_spec: Vector3 = island_data
+		var radius_m: float = island_spec.z * 1000.0
+		var center := Vector3(island_spec.x * 1000.0, -42.0, island_spec.y * 1000.0)
+		var beach := MeshInstance3D.new()
+		var beach_mesh := SphereMesh.new()
+		beach_mesh.radius = 1.0
+		beach_mesh.height = 2.0
+		beach.mesh = beach_mesh
+		beach.scale = Vector3(radius_m * 1.18, 48.0, radius_m * 0.92)
+		beach.position = center + Vector3(0.0, -10.0, 0.0)
+		var beach_material := StandardMaterial3D.new()
+		beach_material.albedo_color = Color(0.48, 0.43, 0.31)
+		beach_material.roughness = 0.96
+		beach.material_override = beach_material
+		active_map_root.add_child(beach)
+		var land := MeshInstance3D.new()
+		var land_mesh := SphereMesh.new()
+		land_mesh.radius = 1.0
+		land_mesh.height = 2.0
+		land.mesh = land_mesh
+		land.scale = Vector3(radius_m, 105.0 + radius_m * 0.10, radius_m * (0.62 + float(island_index % 3) * 0.12))
+		land.position = center + Vector3(0.0, 22.0, 0.0)
+		var land_material := StandardMaterial3D.new()
+		land_material.albedo_color = Color(0.19, 0.25, 0.16) if map_data["name"] == "NORWEGIAN FJORDS" else Color(0.24, 0.29, 0.18)
+		land_material.roughness = 1.0
+		land.material_override = land_material
+		active_map_root.add_child(land)
+		if island_spec.z > 2.0:
+			var ridge := MeshInstance3D.new()
+			var ridge_mesh := SphereMesh.new()
+			ridge_mesh.radius = 1.0
+			ridge_mesh.height = 2.0
+			ridge.mesh = ridge_mesh
+			ridge.scale = Vector3(radius_m * 0.34, radius_m * 0.20, radius_m * 0.30)
+			ridge.position = center + Vector3(radius_m * 0.12, 125.0, -radius_m * 0.08)
+			var ridge_material := StandardMaterial3D.new()
+			ridge_material.albedo_color = Color(0.28, 0.31, 0.29) if map_data["name"] == "NORWEGIAN FJORDS" else Color(0.30, 0.30, 0.23)
+			ridge_material.roughness = 1.0
+			ridge.material_override = ridge_material
+			active_map_root.add_child(ridge)
+
 
 func _build_player() -> void:
 	player = ShipScript.new()
@@ -232,6 +333,8 @@ func _build_enemies() -> void:
 
 func _start_mission(era: String) -> void:
 	mission_generation += 1
+	current_map_index = (current_map_index + 1) % MAP_CATALOG.size()
+	_apply_battle_map(current_map_index)
 	mission_era = era
 	battle_over = false
 	locked_target = null
@@ -302,7 +405,7 @@ func _start_mission(era: String) -> void:
 			enemy_missile_timers[enemy.get_instance_id()] = 8.0 + float(i)
 		if enemy.ship_type in ["aircraft_carrier", "amphibious_assault"]:
 			enemy_airstrike_timers[enemy.get_instance_id()] = 9.0 + float(i)
-	status_label.text = "%s CAMPAIGN • WAVE 1/%d • DESTROY %d HOSTILE SHIPS" % [era, MISSION_WAVES, mission_total]
+	status_label.text = "%s • %s • %.0f x %.0f KM • WAVE 1/%d • %d HOSTILES" % [era, active_map_name, MAP_CATALOG[current_map_index]["size_km"], MAP_CATALOG[current_map_index]["size_km"], MISSION_WAVES, mission_total]
 
 func _add_mission_button(layer: CanvasLayer, era: String, at: Vector2) -> void:
 	var btn := Button.new()
@@ -641,7 +744,8 @@ func _show_menu_page(page: String) -> void:
 	match page:
 		"HOME":
 			var home_profile: Dictionary = ship_catalog[selected_ship_index] if not ship_catalog.is_empty() else {}
-			menu_content.text = "COMMAND CENTER / HOME\nREADY FOR DEPLOYMENT\n\nSELECTED WARSHIP: %s\n%s • %s\n\nOpen FLEET to choose a ship, TEAM to select a side, or SETTINGS for visuals.\nCampaign: %s • Wave %d/%d" % [home_profile.get("name", "WARSHIP"), home_profile.get("era", ""), home_profile.get("country", ""), mission_era, mission_wave, MISSION_WAVES]
+			var map_preview: Dictionary = MAP_CATALOG[(current_map_index + 1) % MAP_CATALOG.size()]
+			menu_content.text = "COMMAND CENTER / HOME\nREADY FOR DEPLOYMENT\n\nSELECTED WARSHIP: %s\n%s • %s\n\nNEXT BATTLEFIELD: %s\n%.0f x %.0f KM • %s\n%s\n\nOpen FLEET to choose a ship or press START BATTLE." % [home_profile.get("name", "WARSHIP"), home_profile.get("era", ""), home_profile.get("country", ""), map_preview["name"], map_preview["size_km"], map_preview["size_km"], map_preview["weather"], map_preview["history"]]
 			menu_context_button.text = "▶  START BATTLE"
 			menu_context_button.visible = true
 		"FLEET":
@@ -767,8 +871,8 @@ func _update_player(delta: float) -> void:
 	player.rotation.y += rudder_angle * steering_authority * delta * 0.72
 	var forward := -player.global_transform.basis.z
 	player.position += forward * ship_speed * delta
-	player.position.x = clampf(player.position.x, -100, 100)
-	player.position.z = clampf(player.position.z, -120, 80)
+	player.position.x = clampf(player.position.x, -active_map_half_extent + 250.0, active_map_half_extent - 250.0)
+	player.position.z = clampf(player.position.z, -active_map_half_extent + 250.0, active_map_half_extent - 250.0)
 	if Input.is_action_just_pressed("fire_cannon") or Input.is_action_just_pressed("ui_accept"):
 		fire_cannon()
 
@@ -898,8 +1002,8 @@ func _update_enemy_ai(delta: float) -> void:
 			var flank_direction := Vector3(-to_player.z, 0.0, to_player.x).normalized()
 			var flank_speed: float = minf(enemy.move_speed * 0.10, 1.4)
 			enemy.global_position += flank_direction * flank_speed * delta
-		enemy.global_position.x = clampf(enemy.global_position.x, -145.0, 145.0)
-		enemy.global_position.z = clampf(enemy.global_position.z, -165.0, 110.0)
+		enemy.global_position.x = clampf(enemy.global_position.x, -active_map_half_extent + 300.0, active_map_half_extent - 300.0)
+		enemy.global_position.z = clampf(enemy.global_position.z, -active_map_half_extent + 300.0, active_map_half_extent - 300.0)
 		if distance_to_player > 0.1:
 			var desired_yaw := atan2(-to_player.x, -to_player.z)
 			enemy.rotation.y = lerp_angle(enemy.rotation.y, desired_yaw, delta * 1.4)
