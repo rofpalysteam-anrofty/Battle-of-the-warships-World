@@ -36,6 +36,10 @@ var enemy_airstrike_timers: Dictionary = {}
 var enemy_missile_timers: Dictionary = {}
 var missile_cooldown := 0.0
 var missile_button: Button
+var radar_button: Button
+var radar_cooldown := 0.0
+var radar_contacts := 0
+var intercepted_missiles := 0
 var battle_over := false
 var ship_profiles: Dictionary = {}
 var ship_catalog: Array = []
@@ -59,12 +63,14 @@ func _process(delta: float) -> void:
 	defense_cooldown = maxf(0.0, defense_cooldown - delta)
 	defense_time_left = maxf(0.0, defense_time_left - delta)
 	missile_cooldown = maxf(0.0, missile_cooldown - delta)
+	radar_cooldown = maxf(0.0, radar_cooldown - delta)
 	_update_player(delta)
 	_update_camera(delta)
 	_update_enemy_ai(delta)
 	for shell in shells.duplicate():
 		if is_instance_valid(shell):
 			shell.tick(delta)
+	_update_point_defense()
 	_update_hud()
 
 func _build_world() -> void:
@@ -229,6 +235,15 @@ func _build_hud() -> void:
 	missile_btn.pressed.connect(fire_guided_missile)
 	layer.add_child(missile_btn)
 	missile_button = missile_btn
+
+	var radar_btn := Button.new()
+	radar_btn.text = "RADAR SCAN"
+	radar_btn.position = Vector2(820, 195)
+	radar_btn.size = Vector2(190, 70)
+	radar_btn.add_theme_font_size_override("font_size", 19)
+	radar_btn.pressed.connect(radar_scan)
+	layer.add_child(radar_btn)
+	radar_button = radar_btn
 
 	var class_label := Label.new()
 	class_label.text = "SELECT CLASS"
@@ -494,6 +509,8 @@ func _update_hud() -> void:
 		target_lock_button.disabled = battle_over or enemies.is_empty()
 		target_lock_button.text = "LOCK: %s" % locked_target.ship_name if is_instance_valid(locked_target) else "LOCK TARGET"
 		missile_button.disabled = battle_over or missile_cooldown > 0.0 or not _selected_ship_can_launch_missiles()
+		radar_button.disabled = battle_over or radar_cooldown > 0.0
+		radar_button.text = "RADAR %ds" % int(ceil(radar_cooldown)) if radar_cooldown > 0.0 else "RADAR SCAN"
 		if player.ship_type == "submarine":
 			dive_button.text = "SURFACE" if player.is_submerged else "DIVE"
 		else:
@@ -641,6 +658,42 @@ func _on_airstrike_hit(target: Node3D) -> void:
 	target.take_damage(45.0)
 	if target.health <= 0.0:
 		score += 175
+
+
+func radar_scan() -> void:
+	if battle_over or radar_cooldown > 0.0:
+		return
+	radar_cooldown = 8.0
+	radar_contacts = 0
+	var nearest_name := ""
+	var nearest_distance := 999999.0
+	for enemy in enemies:
+		if not is_instance_valid(enemy):
+			continue
+		var distance := player.global_position.distance_to(enemy.global_position)
+		if distance <= 250.0:
+			radar_contacts += 1
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest_name = enemy.ship_name
+	if radar_contacts == 0:
+		status_label.text = "RADAR: NO CONTACTS WITHIN 250m"
+	else:
+		status_label.text = "RADAR: %d CONTACT(S) • NEAREST %s / %dm" % [radar_contacts, nearest_name, int(nearest_distance)]
+
+func _update_point_defense() -> void:
+	if defense_time_left <= 0.0:
+		return
+	for projectile in shells.duplicate():
+		if not is_instance_valid(projectile) or not (projectile is MissileScript):
+			continue
+		if projectile.fired_by_player:
+			continue
+		if player.global_position.distance_to(projectile.global_position) <= 32.0:
+			projectile.queue_free()
+			shells.erase(projectile)
+			intercepted_missiles += 1
+			status_label.text = "POINT DEFENSE: HOSTILE MISSILE INTERCEPTED • %d" % intercepted_missiles
 
 func _selected_ship_can_launch_missiles() -> bool:
 	if ship_catalog.is_empty():
