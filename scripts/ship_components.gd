@@ -322,6 +322,21 @@ static func _johnston_signal_details(parent: Node3D) -> void:
 		_box(parent, Vector3(0.16, 0.14, 0.16), Vector3(side * 1.42, 2.34, 1.15), _mat(YELLOW))
 		_cylinder(parent, 0.13, 0.16, 0.18, Vector3(side * 1.38, 1.12, -5.85), _mat(DARK))
 		_cylinder(parent, 0.07, 0.09, 0.20, Vector3(side * 1.38, 1.28, -5.85), _mat(LIGHT))
+	# Fletcher-class hull strakes, access plates and scupper openings for side-on inspection.
+	var plate_mat := _mat(Color(0.12, 0.17, 0.19), 0.58, 0.72)
+	var seam_mat := _mat(Color(0.34, 0.39, 0.39), 0.48, 0.78)
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.035, 0.055, 10.8), Vector3(side * 1.72, 0.18, 0.0), plate_mat)
+		_box(parent, Vector3(0.04, 0.045, 9.6), Vector3(side * 1.70, -0.18, 0.0), seam_mat)
+		for plate_index in range(8):
+			var plate_z := -5.0 + float(plate_index) * 1.42
+			_box(parent, Vector3(0.045, 0.36, 0.025), Vector3(side * 1.73, 0.08, plate_z), seam_mat)
+		for opening_index in range(9):
+			var opening_z := -4.8 + float(opening_index) * 1.18
+			_box(parent, Vector3(0.035, 0.07, 0.22), Vector3(side * 1.735, 0.52, opening_z), _mat(Color(0.025, 0.045, 0.052), 0.18, 0.9))
+		# Small hull service covers and anchor hawse reinforcement.
+		_box(parent, Vector3(0.045, 0.28, 0.42), Vector3(side * 1.74, 0.18, -5.55), plate_mat)
+		_box(parent, Vector3(0.05, 0.16, 0.30), Vector3(side * 1.74, 0.20, 4.95), seam_mat)
 	# Low-profile deck hatches and ventilation grilles around the machinery spaces.
 	for z in [-1.25, -0.45, 0.55, 1.85, 4.85]:
 		_box(parent, Vector3(0.72, 0.035, 0.42), Vector3(0, 1.13, z), _mat(DARK))
