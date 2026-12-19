@@ -160,9 +160,9 @@ func _build_player() -> void:
 
 	camera = Camera3D.new()
 	camera.current = true
-	camera.fov = 56
+	camera.fov = 64
 	add_child(camera)
-	camera.global_position = Vector3(0, 6.8, 11.5)
+	camera.global_position = Vector3(0, 9.5, 21.0)
 	camera.look_at(player.global_position, Vector3.UP)
 
 func _build_enemies() -> void:
@@ -251,20 +251,21 @@ func _build_hud() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 16)
-	panel.custom_minimum_size = Vector2(370, 168)
+	panel.custom_minimum_size = Vector2(330, 154)
 	layer.add_child(panel)
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	hud = Label.new()
-	hud.add_theme_font_size_override("font_size", 21)
+	hud.add_theme_font_size_override("font_size", 18)
 	hud.text = "BATTLE OF THE WARSHIPS"
 	box.add_child(hud)
 	status_label = Label.new()
 	status_label.text = "WWII FLEET  •  TRAINING ZONE"
+	status_label.add_theme_font_size_override("font_size", 14)
 	box.add_child(status_label)
 	ship_lore_label = Label.new()
 	ship_lore_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ship_lore_label.custom_minimum_size = Vector2(340, 72)
+	ship_lore_label.custom_minimum_size = Vector2(300, 56)
 	ship_lore_label.add_theme_font_size_override("font_size", 13)
 	box.add_child(ship_lore_label)
 
@@ -404,7 +405,7 @@ func _build_hud() -> void:
 
 	var menu_button := Button.new()
 	menu_button.text = "☰ MENU"
-	menu_button.position = Vector2(18, 190)
+	menu_button.position = Vector2(24, 315)
 	menu_button.size = Vector2(150, 48)
 	menu_button.pressed.connect(_toggle_menu)
 	layer.add_child(menu_button)
@@ -592,9 +593,9 @@ func _update_player(delta: float) -> void:
 		fire_cannon()
 
 func _update_camera(delta: float) -> void:
-	var desired := player.global_position + player.global_transform.basis * Vector3(0, 8, 14)
+	var desired := player.global_position + player.global_transform.basis * Vector3(0, 9.5, 21.0)
 	camera.global_position = camera.global_position.lerp(desired, minf(1.0, delta * 3.0))
-	camera.look_at(player.global_position + Vector3(0, 1.5, 0), Vector3.UP)
+	camera.look_at(player.global_position + Vector3(0, 1.8, 0), Vector3.UP)
 
 func fire_cannon() -> void:
 	if not selected_ship_combat_capable:
