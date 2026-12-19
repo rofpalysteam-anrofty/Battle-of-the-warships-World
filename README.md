@@ -1,0 +1,27 @@
+# Battle of the Warships: World
+
+An original 3D naval-combat game prototype for Android, built with Godot 4.
+
+## Current prototype
+- Third-person naval camera and player battleship.
+- Keyboard controls for desktop testing and on-screen touch controls for mobile.
+- AI target ships, cannon projectiles, hit points, and a simple battle HUD.
+- Procedurally generated placeholder ship geometry and ocean environment.
+
+## Planned content
+- Distinct WWI, WWII, and modern ship classes.
+- More detailed original ship models, materials, audio, water effects, and battle maps.
+- Progression, upgrades, missions, and optional multiplayer after the core game is stable.
+
+## Run
+1. Install Godot 4.3 or newer.
+2. Import this repository's `project.godot`.
+3. Press **F6/F5** to run the main scene.
+
+## Android
+Configure the Android export template and SDK in Godot, then add an Android export preset. A signed APK/AAB can only be produced after those local export dependencies and signing settings are configured.
+
+## Important
+This is an original project inspired by naval-combat games. It does not contain proprietary code, models, textures, sounds, or configuration files from *Battle of Warships*. Placeholder geometry is generated at runtime and will be replaced with original game assets as development continues.
+
+The requested ~224 MB APK size is a content target, not a guaranteed build size. Final size depends on real ship models, textures, audio, maps, and Android packaging.
