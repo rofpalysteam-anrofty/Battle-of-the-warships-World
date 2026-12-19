@@ -67,6 +67,11 @@ var menu_context_button: Button
 var menu_page := "HOME"
 var selected_team := "ALLIED FLEET"
 var high_graphics := true
+var camera_zoom := 21.0
+var camera_yaw_offset := 0.0
+var camera_pitch_offset := 0.0
+var camera_drag_active := false
+var camera_drag_touch_id := -1
 const MISSION_WAVES := 3
 
 func _ready() -> void:
@@ -77,6 +82,29 @@ func _ready() -> void:
 	_build_enemies()
 	_select_ship(selected_ship_index)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _input(event: InputEvent) -> void:
+	# Drag the open sea area to orbit the chase camera; keep HUD buttons interactive.
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			camera_drag_active = event.pressed
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			camera_zoom = maxf(10.0, camera_zoom - 1.8)
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			camera_zoom = minf(38.0, camera_zoom + 1.8)
+	elif event is InputEventMouseMotion and camera_drag_active:
+		camera_yaw_offset = clampf(camera_yaw_offset - event.relative.x * 0.004, -1.25, 1.25)
+		camera_pitch_offset = clampf(camera_pitch_offset + event.relative.y * 0.0025, -0.12, 0.38)
+	elif event is InputEventScreenTouch:
+		if event.pressed and event.position.x > 250.0 and event.position.x < 1030.0 and event.position.y > 145.0 and event.position.y < 650.0:
+			camera_drag_touch_id = event.index
+		elif not event.pressed and event.index == camera_drag_touch_id:
+			camera_drag_touch_id = -1
+	elif event is InputEventScreenDrag and event.index == camera_drag_touch_id:
+		camera_yaw_offset = clampf(camera_yaw_offset - event.relative.x * 0.004, -1.25, 1.25)
+		camera_pitch_offset = clampf(camera_pitch_offset + event.relative.y * 0.0025, -0.12, 0.38)
+	elif event is InputEventMagnifyGesture:
+		camera_zoom = clampf(camera_zoom / event.factor, 10.0, 38.0)
 
 func _process(delta: float) -> void:
 	ocean_time += delta
@@ -407,6 +435,19 @@ func _build_hud() -> void:
 	_add_move_button(layer, "◀", Vector2(25, 580), Vector2(-1, 0))
 	_add_move_button(layer, "▶", Vector2(205, 580), Vector2(1, 0))
 
+	var zoom_in := Button.new()
+	zoom_in.text = "+ ZOOM"
+	zoom_in.position = Vector2(230, 500)
+	zoom_in.size = Vector2(110, 48)
+	zoom_in.pressed.connect(func() -> void: camera_zoom = maxf(10.0, camera_zoom - 2.5))
+	layer.add_child(zoom_in)
+	var zoom_out := Button.new()
+	zoom_out.text = "− ZOOM"
+	zoom_out.position = Vector2(230, 555)
+	zoom_out.size = Vector2(110, 48)
+	zoom_out.pressed.connect(func() -> void: camera_zoom = minf(38.0, camera_zoom + 2.5))
+	layer.add_child(zoom_out)
+
 	var menu_button := Button.new()
 	menu_button.text = "☰ MENU"
 	menu_button.position = Vector2(24, 315)
@@ -597,7 +638,8 @@ func _update_player(delta: float) -> void:
 		fire_cannon()
 
 func _update_camera(delta: float) -> void:
-	var desired := player.global_position + player.global_transform.basis * Vector3(0, 9.5, 21.0)
+	var orbit := Basis(Vector3.UP, camera_yaw_offset) * player.global_transform.basis
+	var desired := player.global_position + orbit * Vector3(0, 9.5 + camera_pitch_offset * 12.0, camera_zoom)
 	camera.global_position = camera.global_position.lerp(desired, minf(1.0, delta * 3.0))
 	camera.look_at(player.global_position + Vector3(0, 1.8, 0), Vector3.UP)
 
