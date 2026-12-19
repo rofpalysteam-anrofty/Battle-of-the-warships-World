@@ -6,7 +6,8 @@ An original 3D naval-combat game prototype for Android, built with Godot 4.
 - Third-person naval camera and player battleship.
 - Keyboard controls for desktop testing and on-screen touch controls for mobile.
 - AI target ships, cannon and torpedo projectiles, hit points, and a simple battle HUD.
-- A catalogue of 35 selectable ship profiles spanning WWI, WWII, and modern eras, including battleships, battlecruisers, cruisers, destroyers, frigates, corvettes, submarines, carriers, and amphibious assault ships.
+- The requested 35-vessel historical catalogue: 10 WWI, 12 WWII, and 13 modern-era vessels, each with country, vessel type, conflict context, historical story, and game balance stats.
+- Civilian, logistics, research, icebreaker, hospital, and energy vessels are marked non-combat and receive zero weapon damage in the current combat prototype.
 - Selectable individual ship profiles with different speed, health, cannon damage, torpedo damage, and role-based procedural silhouettes.
 - Expanding cannon and torpedo impact effects, plus a sinking animation when a ship is destroyed.
 - Procedurally generated placeholder ship geometry and an animated ocean shader.
@@ -25,7 +26,7 @@ An original 3D naval-combat game prototype for Android, built with Godot 4.
 ## Languages and project structure
 - **GDScript** (`scripts/`): gameplay, ship behaviour, weapons, and AI.
 - **Godot Shader Language** (`shaders/`): animated ocean surface.
-- **JSON** (`data/`): 35 ship catalogue entries and ship balance configuration.
+- **JSON** (`data/`): 35 historical vessel entries, stories, classifications, and gameplay balance configuration.
 - **Python 3** (`tools/`): lightweight project-data validation, also run in CI.
 
 ## Run
