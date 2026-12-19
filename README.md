@@ -8,6 +8,11 @@ An original 3D naval-combat game prototype for Android, built with Godot 4.
 - AI target ships, cannon projectiles, hit points, and a simple battle HUD.
 - Procedurally generated placeholder ship geometry and ocean environment.
 
+## Prototype controls
+- Move: on-screen directional buttons or keyboard arrow keys.
+- Main battery: **FIRE** button or Space.
+- Torpedo: **TORPEDO** button (cooldown applies).
+
 ## Planned content
 - Distinct WWI, WWII, and modern ship classes.
 - More detailed original ship models, materials, audio, water effects, and battle maps.
