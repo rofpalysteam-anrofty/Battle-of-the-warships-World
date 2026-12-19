@@ -74,6 +74,14 @@ var camera_yaw_offset := 0.0
 var camera_pitch_offset := 0.0
 var camera_drag_active := false
 var camera_drag_touch_id := -1
+var throttle_level := 0.0
+var throttle_label: Label
+var throttle_levels := [-1.0, -0.5, 0.0, 0.25, 0.5, 0.75, 1.0]
+var ship_speed := 0.0
+var rudder_angle := 0.0
+var ammo_type := "HE"
+var ammo_button: Button
+var camera_touch_last := Vector2.ZERO
 const MISSION_WAVES := 3
 
 func _ready() -> void:
@@ -99,6 +107,23 @@ func _input(event: InputEvent) -> void:
 		camera_pitch_offset = clampf(camera_pitch_offset + event.relative.y * 0.0025, -0.12, 0.38)
 	elif event is InputEventMagnifyGesture:
 		camera_zoom = clampf(camera_zoom / event.factor, 10.0, 38.0)
+	elif event is InputEventScreenTouch:
+		if event.pressed and camera_drag_touch_id == -1 and _is_camera_drag_area(event.position):
+			camera_drag_touch_id = event.index
+			camera_touch_last = event.position
+		elif not event.pressed and event.index == camera_drag_touch_id:
+			camera_drag_touch_id = -1
+	elif event is InputEventScreenDrag and event.index == camera_drag_touch_id:
+		var drag_delta: Vector2 = event.position - camera_touch_last
+		camera_touch_last = event.position
+		camera_yaw_offset = clampf(camera_yaw_offset - drag_delta.x * 0.004, -1.25, 1.25)
+		camera_pitch_offset = clampf(camera_pitch_offset + drag_delta.y * 0.0025, -0.12, 0.38)
+
+func _is_camera_drag_area(screen_position: Vector2) -> bool:
+	var viewport_size := get_viewport().get_visible_rect().size
+	var normalized := Vector2(screen_position.x / maxf(1.0, viewport_size.x), screen_position.y / maxf(1.0, viewport_size.y))
+	# Reserve screen edges for the helm and combat buttons; the central sea is the camera surface.
+	return normalized.x > 0.27 and normalized.x < 0.79 and normalized.y > 0.20 and normalized.y < 0.88
 
 func _process(delta: float) -> void:
 	ocean_time += delta
@@ -229,6 +254,9 @@ func _start_mission(era: String) -> void:
 		player.position = Vector3.ZERO
 		player.rotation = Vector3.ZERO
 	fire_cooldown = 0.0
+	throttle_level = 0.0
+	ship_speed = 0.0
+	rudder_angle = 0.0
 	torpedo_cooldown = 0.0
 	airstrike_cooldown = 0.0
 	sonar_cooldown = 0.0
@@ -461,6 +489,31 @@ func _build_hud() -> void:
 	)
 	layer.add_child(camera_reset)
 
+	var throttle_up := Button.new()
+	throttle_up.text = "ENGINE +"
+	throttle_up.position = Vector2(360, 570)
+	throttle_up.size = Vector2(120, 42)
+	throttle_up.pressed.connect(_increase_throttle)
+	layer.add_child(throttle_up)
+	var throttle_down := Button.new()
+	throttle_down.text = "ENGINE −"
+	throttle_down.position = Vector2(360, 618)
+	throttle_down.size = Vector2(120, 42)
+	throttle_down.pressed.connect(_decrease_throttle)
+	layer.add_child(throttle_down)
+	throttle_label = Label.new()
+	throttle_label.position = Vector2(490, 584)
+	throttle_label.size = Vector2(150, 50)
+	throttle_label.add_theme_font_size_override("font_size", 17)
+	throttle_label.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0))
+	layer.add_child(throttle_label)
+	ammo_button = Button.new()
+	ammo_button.text = "AMMO: HE"
+	ammo_button.position = Vector2(820, 570)
+	ammo_button.size = Vector2(190, 58)
+	ammo_button.pressed.connect(_toggle_ammo_type)
+	layer.add_child(ammo_button)
+
 	var menu_button := Button.new()
 	menu_button.text = "☰ MENU"
 	menu_button.position = Vector2(24, 315)
@@ -640,11 +693,18 @@ func _update_player(delta: float) -> void:
 	var input_dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	if input_dir == Vector2.ZERO:
 		input_dir = move_vector
-	if input_dir.length() > 0.1:
-		var forward := Vector3(input_dir.x, 0, input_dir.y).normalized()
-		player.position += forward * player.move_speed * delta
-		var target_yaw := atan2(-forward.x, -forward.z)
-		player.rotation.y = lerp_angle(player.rotation.y, target_yaw, minf(1.0, delta * 3.8))
+	# Throttle has stepped engine orders; speed changes gradually to preserve ship inertia.
+	var target_speed := throttle_level * player.move_speed
+	ship_speed = move_toward(ship_speed, target_speed, player.move_speed * (0.30 if throttle_level < 0.0 else 0.18) * delta)
+	var rudder_input := input_dir.x
+	if absf(rudder_input) > 0.08:
+		rudder_angle = move_toward(rudder_angle, signf(rudder_input), delta * 1.7)
+	else:
+		rudder_angle = move_toward(rudder_angle, 0.0, delta * 1.15)
+	var steering_authority := clampf(absf(ship_speed) / maxf(1.0, player.move_speed * 0.35), 0.12, 1.0)
+	player.rotation.y += rudder_angle * steering_authority * delta * 0.72
+	var forward := -player.global_transform.basis.z
+	player.position += forward * ship_speed * delta
 	player.position.x = clampf(player.position.x, -100, 100)
 	player.position.z = clampf(player.position.z, -120, 80)
 	if Input.is_action_just_pressed("fire_cannon") or Input.is_action_just_pressed("ui_accept"):
@@ -655,6 +715,36 @@ func _update_camera(delta: float) -> void:
 	var desired := player.global_position + orbit * Vector3(0, 9.5 + camera_pitch_offset * 12.0, camera_zoom)
 	camera.global_position = camera.global_position.lerp(desired, minf(1.0, delta * 3.0))
 	camera.look_at(player.global_position + Vector3(0, 1.8, 0), Vector3.UP)
+
+func _increase_throttle() -> void:
+	var current_index := throttle_levels.find(throttle_level)
+	throttle_level = throttle_levels[mini(current_index + 1, throttle_levels.size() - 1)]
+	status_label.text = "ENGINE ORDER • %s" % _throttle_name()
+
+func _decrease_throttle() -> void:
+	var current_index := throttle_levels.find(throttle_level)
+	throttle_level = throttle_levels[maxi(current_index - 1, 0)]
+	status_label.text = "ENGINE ORDER • %s" % _throttle_name()
+
+func _throttle_name() -> String:
+	if throttle_level <= -0.9:
+		return "FULL REVERSE"
+	if throttle_level < -0.1:
+		return "SLOW REVERSE"
+	if absf(throttle_level) <= 0.01:
+		return "STOP / NEUTRAL"
+	if throttle_level <= 0.3:
+		return "1/4 SPEED"
+	if throttle_level <= 0.55:
+		return "1/2 SPEED"
+	if throttle_level <= 0.8:
+		return "3/4 SPEED"
+	return "FULL SPEED"
+
+func _toggle_ammo_type() -> void:
+	ammo_type = "AP" if ammo_type == "HE" else "HE"
+	ammo_button.text = "AMMO: " + ammo_type
+	status_label.text = "ARMOUR PIERCING SELECTED" if ammo_type == "AP" else "HIGH EXPLOSIVE SELECTED"
 
 func fire_cannon() -> void:
 	if not selected_ship_combat_capable:
@@ -679,6 +769,10 @@ func fire_cannon() -> void:
 	shell.hit.connect(_on_shell_hit)
 	add_child(shell)
 	shells.append(shell)
+	var recoil := create_tween()
+	recoil.tween_property(camera, "fov", 61.0, 0.06)
+	recoil.tween_property(camera, "fov", 64.0, 0.18)
+	status_label.text = "%s SALVO • RELOADING" % ammo_type
 
 func lock_next_target() -> void:
 	if battle_over or enemies.is_empty():
@@ -793,7 +887,12 @@ func _on_shell_hit(target: Node3D) -> void:
 			battle_over = true
 			status_label.text = "SHIP LOST  •  TAP FIRE TO RESTART"
 	elif target in enemies:
-		target.take_damage(player.cannon_damage)
+		var damage_multiplier := 1.0
+		if ammo_type == "AP":
+			damage_multiplier = 1.35 if target.ship_type in ["battleship", "battlecruiser", "dreadnought"] else 0.85
+		else:
+			damage_multiplier = 1.15 if target.ship_type in ["destroyer", "frigate", "corvette", "patrol_boat"] else 1.0
+		target.take_damage(player.cannon_damage * damage_multiplier)
 		if target.health <= 0.0:
 			score += 100
 
@@ -860,6 +959,8 @@ func _advance_mission_wave() -> void:
 func _update_hud() -> void:
 	if is_instance_valid(player):
 		hud.text = "%s | HULL %d%% | %s W%d/%d | %d/%d | SCORE %04d" % [player.ship_name, int(player.health), mission_era, mission_wave, MISSION_WAVES, mission_destroyed, mission_total, score]
+		throttle_label.text = "ENGINE: " + _throttle_name() + "\nSPEED: %d kn" % roundi(absf(ship_speed) * 1.94)
+		ammo_button.disabled = battle_over or not selected_ship_combat_capable
 		fire_button.disabled = fire_cooldown > 0.0 or battle_over or not selected_ship_combat_capable
 		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over or not selected_ship_combat_capable
 		airstrike_button.disabled = airstrike_cooldown > 0.0 or battle_over or not selected_ship_combat_capable or not _selected_ship_can_launch_aircraft()
