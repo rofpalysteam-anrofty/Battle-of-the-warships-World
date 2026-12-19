@@ -46,6 +46,7 @@ def main() -> None:
 
     main_source = MAIN_FILE.read_text(encoding="utf-8")
     ship_source = SHIP_FILE.read_text(encoding="utf-8")
+    components_source = SHIP_COMPONENTS_FILE.read_text(encoding="utf-8")
     shader_source = SHADER_FILE.read_text(encoding="utf-8")
     aircraft_source = AIRCRAFT_FILE.read_text(encoding="utf-8")
     checks = {
@@ -53,6 +54,11 @@ def main() -> None:
         "ship selection": "func _select_ship(index: int)" in main_source,
         "class selection": "func _select_ship_class(class_id: String)" in main_source,
         "ship model rebuild": "func _rebuild_model()" in ship_source,
+        "modular procedural shipyard": "ShipComponents.build(self, ship_type, ship_class, is_player)" in ship_source and "static func build(parent: Node3D" in components_source,
+        "carrier flight deck": "static func _carrier(parent: Node3D)" in components_source and "_aircraft(parent" in components_source and "_landing_marks" in components_source,
+        "submarine visual details": "static func _submarine(parent: Node3D" in components_source and "_periscope(parent" in components_source and "_sonar_dome(parent" in components_source,
+        "modern missile ship details": "static func _missile_destroyer(parent: Node3D)" in components_source and "_vls(parent" in components_source and "_ciws(parent" in components_source,
+        "era-specific ship materials": "static func _deck_color(era: String)" in components_source and 'if era == "WWI"' in components_source and 'elif era == "MODERN"' in components_source,
         "ocean shader": "shader_type spatial;" in shader_source,
         "ship role silhouettes": "func _build_type_details()" in ship_source,
         "enemy fleet profiles": "var profile: Dictionary = candidates[candidate_index]" in main_source and "func _start_mission(era: String) -> void:" in main_source and "func _build_enemies() -> void:" in main_source,
