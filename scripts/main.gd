@@ -51,6 +51,8 @@ var selected_ship_index := 9
 var mission_era := "WWII"
 var mission_total := 0
 var mission_destroyed := 0
+var mission_wave := 1
+const MISSION_WAVES := 3
 
 func _ready() -> void:
 	_load_ship_profiles()
@@ -141,6 +143,7 @@ func _start_mission(era: String) -> void:
 	battle_over = false
 	locked_target = null
 	mission_destroyed = 0
+	mission_wave = 1
 	score = 0
 	for old_enemy in enemies:
 		if is_instance_valid(old_enemy):
@@ -157,9 +160,9 @@ func _start_mission(era: String) -> void:
 	if candidates.is_empty():
 		status_label.text = "NO SHIPS AVAILABLE FOR " + era
 		return
-	mission_total = mini(5, candidates.size())
-	for i in range(mission_total):
-		var candidate_index := 0 if mission_total == 1 else int(round(float(i) * float(candidates.size() - 1) / float(mission_total - 1)))
+	mission_total = mini(5, candidates.size()) * MISSION_WAVES
+	for i in range(mini(5, candidates.size())):
+		var candidate_index := 0 if mini(5, candidates.size()) == 1 else int(round(float(i) * float(candidates.size() - 1) / float(mini(5, candidates.size()) - 1)))
 		var profile: Dictionary = candidates[candidate_index]
 		var enemy := ShipScript.new()
 		enemy.is_player = false
@@ -181,7 +184,7 @@ func _start_mission(era: String) -> void:
 			enemy_missile_timers[enemy.get_instance_id()] = 8.0 + float(i)
 		if enemy.ship_type in ["aircraft_carrier", "amphibious_assault"]:
 			enemy_airstrike_timers[enemy.get_instance_id()] = 9.0 + float(i)
-	status_label.text = "%s CAMPAIGN • DESTROY %d HOSTILE SHIPS" % [era, mission_total]
+	status_label.text = "%s CAMPAIGN • WAVE 1/%d • DESTROY %d HOSTILE SHIPS" % [era, MISSION_WAVES, mission_total]
 
 func _add_mission_button(layer: CanvasLayer, era: String, at: Vector2) -> void:
 	var btn := Button.new()
@@ -544,6 +547,7 @@ func _on_shell_hit(target: Node3D) -> void:
 			score += 100
 
 func _on_enemy_destroyed(enemy: Node3D) -> void:
+	mission_destroyed += 1
 	if locked_target == enemy:
 		locked_target = null
 	enemies.erase(enemy)
@@ -552,14 +556,57 @@ func _on_enemy_destroyed(enemy: Node3D) -> void:
 	enemy_airstrike_timers.erase(enemy.get_instance_id())
 	enemy_missile_timers.erase(enemy.get_instance_id())
 	if enemies.is_empty():
-		battle_over = true
-		status_label.text = "MISSION COMPLETE • %s • %d/%d" % [mission_era, mission_destroyed, mission_total]
+		if mission_destroyed < mission_total:
+			_advance_mission_wave()
+		else:
+			battle_over = true
+			status_label.text = "MISSION COMPLETE • %s • %d/%d" % [mission_era, mission_destroyed, mission_total]
 	else:
-		status_label.text = "TARGET DESTROYED  •  %d REMAINING" % enemies.size()
+		status_label.text = "TARGET DESTROYED • %d REMAINING • WAVE %d/%d" % [enemies.size(), mission_wave, MISSION_WAVES]
+
+func _advance_mission_wave() -> void:
+	battle_over = true
+	status_label.text = "WAVE %d CLEARED • NEXT ENEMY FLEET INCOMING" % mission_wave
+	await get_tree().create_timer(1.8).timeout
+	if mission_destroyed >= mission_total:
+		return
+	mission_wave += 1
+	var candidates: Array = []
+	for profile in ship_catalog:
+		if str(profile.get("era", "")) == mission_era:
+			candidates.append(profile)
+	if candidates.is_empty():
+		return
+	battle_over = false
+	for i in range(mini(5, candidates.size())):
+		var candidate_index := 0 if mini(5, candidates.size()) == 1 else int(round(float(i) * float(candidates.size() - 1) / float(mini(5, candidates.size()) - 1)))
+		var profile: Dictionary = candidates[candidate_index]
+		var enemy := ShipScript.new()
+		enemy.is_player = false
+		enemy.ship_name = str(profile["name"])
+		enemy.set_meta("catalog_id", str(profile["id"]))
+		enemy.position = Vector3(-46.0 + i * 23.0, 0, -72.0 - (i % 2) * 24.0)
+		enemy.rotation.y = PI
+		enemy.health = float(profile["health"]) * (1.0 + float(mission_wave - 1) * 0.12)
+		enemy.move_speed = float(profile["speed"])
+		enemy.cannon_damage = float(profile["cannon_damage"]) * (1.0 + float(mission_wave - 1) * 0.08)
+		enemy.torpedo_damage = float(profile["torpedo_damage"])
+		enemy.destroyed.connect(_on_enemy_destroyed)
+		add_child(enemy)
+		enemy.set_ship_type(str(profile["role"]), str(profile["era"]))
+		enemies.append(enemy)
+		var key := enemy.get_instance_id()
+		enemy_fire_timers[key] = 1.2 + float(i) * 0.6
+		enemy_torpedo_timers[key] = 4.5 + float(i)
+		if enemy.ship_type == "missile_destroyer":
+			enemy_missile_timers[key] = 7.0 + float(i)
+		if enemy.ship_type in ["aircraft_carrier", "amphibious_assault"]:
+			enemy_airstrike_timers[key] = 8.0 + float(i)
+	status_label.text = "%s CAMPAIGN • WAVE %d/%d • %d HOSTILES" % [mission_era, mission_wave, MISSION_WAVES, enemies.size()]
 
 func _update_hud() -> void:
 	if is_instance_valid(player):
-		hud.text = "%s | HULL %d%% | %s %d/%d | SCORE %04d" % [player.ship_name, int(player.health), mission_era, mission_destroyed, mission_total, score]
+		hud.text = "%s | HULL %d%% | %s W%d/%d | %d/%d | SCORE %04d" % [player.ship_name, int(player.health), mission_era, mission_wave, MISSION_WAVES, mission_destroyed, mission_total, score]
 		fire_button.disabled = fire_cooldown > 0.0
 		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over
 		airstrike_button.disabled = airstrike_cooldown > 0.0 or battle_over or not _selected_ship_can_launch_aircraft()
