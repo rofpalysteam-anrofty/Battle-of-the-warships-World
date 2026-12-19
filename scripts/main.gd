@@ -19,6 +19,8 @@ var torpedo_cooldown := 0.0
 var airstrike_cooldown := 0.0
 var airstrike_button: Button
 var dive_button: Button
+var sonar_button: Button
+var sonar_cooldown := 0.0
 var torpedo_button: Button
 var score := 0
 var ocean_time := 0.0
@@ -42,6 +44,7 @@ func _process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	torpedo_cooldown = maxf(0.0, torpedo_cooldown - delta)
 	airstrike_cooldown = maxf(0.0, airstrike_cooldown - delta)
+	sonar_cooldown = maxf(0.0, sonar_cooldown - delta)
 	_update_player(delta)
 	_update_camera(delta)
 	_update_enemy_ai(delta)
@@ -171,6 +174,15 @@ func _build_hud() -> void:
 	dive.pressed.connect(toggle_submarine_dive)
 	layer.add_child(dive)
 	dive_button = dive
+
+	var sonar := Button.new()
+	sonar.text = "SONAR PING"
+	sonar.position = Vector2(1040, 230)
+	sonar.size = Vector2(190, 70)
+	sonar.add_theme_font_size_override("font_size", 20)
+	sonar.pressed.connect(sonar_ping)
+	layer.add_child(sonar)
+	sonar_button = sonar
 
 	var class_label := Label.new()
 	class_label.text = "SELECT CLASS"
@@ -337,6 +349,7 @@ func _update_hud() -> void:
 		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over
 		airstrike_button.disabled = airstrike_cooldown > 0.0 or battle_over or not _selected_ship_can_launch_aircraft()
 		dive_button.disabled = battle_over or player.ship_type != "submarine"
+		sonar_button.disabled = battle_over or sonar_cooldown > 0.0 or player.ship_type != "submarine"
 		if player.ship_type == "submarine":
 			dive_button.text = "SURFACE" if player.is_submerged else "DIVE"
 		else:
@@ -370,6 +383,45 @@ func _spawn_explosion(at: Vector3, tint: Color) -> void:
 	add_child(blast)
 	shells.append(blast)
 
+
+func sonar_ping() -> void:
+	if battle_over or sonar_cooldown > 0.0 or player.ship_type != "submarine":
+		return
+	sonar_cooldown = 12.0
+	var contacts: Array[String] = []
+	var nearest_name := ""
+	var nearest_distance := 999999.0
+	for enemy in enemies:
+		if not is_instance_valid(enemy):
+			continue
+		var distance := player.global_position.distance_to(enemy.global_position)
+		if distance <= 180.0:
+			contacts.append("%s %dm" % [enemy.ship_name, int(distance)])
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest_name = enemy.ship_name
+	if contacts.is_empty():
+		status_label.text = "SONAR PING: NO CONTACTS WITHIN 180m"
+	else:
+		status_label.text = "SONAR: %d CONTACT(S) • NEAREST %s / %dm" % [contacts.size(), nearest_name, int(nearest_distance)]
+	var pulse := MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.25
+	ring.outer_radius = 0.4
+	pulse.mesh = ring
+	var sonar_material := StandardMaterial3D.new()
+	sonar_material.albedo_color = Color(0.15, 0.85, 1.0, 0.75)
+	sonar_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sonar_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pulse.material_override = sonar_material
+	pulse.position = player.global_position + Vector3.UP * 0.1
+	add_child(pulse)
+	var pulse_tween := create_tween()
+	pulse_tween.set_parallel(true)
+	pulse_tween.tween_property(pulse, "scale", Vector3(180, 1, 180), 1.2)
+	pulse_tween.tween_property(sonar_material, "albedo_color:a", 0.0, 1.2)
+	pulse_tween.set_parallel(false)
+	pulse_tween.tween_callback(pulse.queue_free)
 
 func toggle_submarine_dive() -> void:
 	if battle_over or player.ship_type != "submarine":
