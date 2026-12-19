@@ -1,0 +1,82 @@
+extends Node3D
+
+signal destroyed(ship: Node3D)
+
+var is_player := false
+var ship_name := "WARSHIP"
+var health := 100.0
+var _destroyed := false
+
+func _ready() -> void:
+	_build_model()
+
+func _build_model() -> void:
+	var hull := MeshInstance3D.new()
+	var hull_mesh := BoxMesh.new()
+	hull_mesh.size = Vector3(4.0, 1.4, 13.0)
+	hull.mesh = hull_mesh
+	hull.position.y = 0.2
+	var hull_mat := StandardMaterial3D.new()
+	hull_mat.albedo_color = Color(0.10, 0.19, 0.22) if not is_player else Color(0.16, 0.24, 0.30)
+	hull_mat.metallic = 0.55
+	hull_mat.roughness = 0.48
+	hull.material_override = hull_mat
+	add_child(hull)
+
+	_add_box(Vector3(3.0, 1.6, 4.0), Vector3(0, 1.3, 1.5), Color(0.42, 0.45, 0.43))
+	_add_box(Vector3(2.2, 2.0, 2.5), Vector3(0, 2.8, 2.0), Color(0.48, 0.50, 0.47))
+	_add_box(Vector3(1.2, 2.2, 1.2), Vector3(0, 3.5, 1.5), Color(0.35, 0.39, 0.38))
+	for z in [-4.5, 4.0]:
+		_add_gun(Vector3(0, 1.2, z))
+	_add_gun(Vector3(0, 2.5, 2.4))
+	for x in [-1.5, 1.5]:
+		_add_box(Vector3(0.45, 0.6, 2.0), Vector3(x, 1.1, -0.5), Color(0.28, 0.31, 0.31))
+
+func _add_box(size: Vector3, at: Vector3, tint: Color) -> void:
+	var part := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part.mesh = mesh
+	part.position = at
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.metallic = 0.35
+	part.material_override = mat
+	add_child(part)
+
+func _add_gun(at: Vector3) -> void:
+	var base := MeshInstance3D.new()
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 0.75
+	base_mesh.bottom_radius = 0.85
+	base_mesh.height = 0.5
+	base.mesh = base_mesh
+	base.position = at
+	base.material_override = _metal_material(Color(0.18, 0.22, 0.23))
+	add_child(base)
+	var barrel := MeshInstance3D.new()
+	var barrel_mesh := CylinderMesh.new()
+	barrel_mesh.top_radius = 0.12
+	barrel_mesh.bottom_radius = 0.16
+	barrel_mesh.height = 2.8
+	barrel.mesh = barrel_mesh
+	barrel.rotation.x = PI / 2
+	barrel.position = at + Vector3(0, 0.25, -1.5)
+	barrel.material_override = _metal_material(Color(0.08, 0.10, 0.11))
+	add_child(barrel)
+
+func _metal_material(tint: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.metallic = 0.7
+	mat.roughness = 0.3
+	return mat
+
+func take_damage(amount: float) -> void:
+	if _destroyed:
+		return
+	health = maxf(0.0, health - amount)
+	if health <= 0.0:
+		_destroyed = true
+		destroyed.emit(self)
+		queue_free()
