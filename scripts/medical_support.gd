@@ -57,12 +57,15 @@ func _try_heal_target() -> void:
 	var current_health := float(target.get("health"))
 	if current_health <= 0.0 or current_health >= maximum_health:
 		return
-	var amount := minf(maximum_health - current_health, maximum_health * heal_fraction)
+	var requested_amount := minf(maximum_health - current_health, maximum_health * heal_fraction)
+	if requested_amount <= 0.0 or not target.has_method("repair"):
+		return
+	var amount := float(target.call("repair", requested_amount))
 	if amount <= 0.0:
 		return
-	target.set("health", current_health + amount)
+	var repaired_health := float(target.get("health"))
 	_play_healing_pulse()
-	healed.emit(amount, current_health + amount, maximum_health)
+	healed.emit(amount, repaired_health, maximum_health)
 
 func _build_medical_beacon() -> void:
 	var mast := MeshInstance3D.new()
