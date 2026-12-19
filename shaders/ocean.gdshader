@@ -15,7 +15,9 @@ float wave_field(vec2 p, float t) {
     float b = cos(p.y * wave_frequency * 1.18 - t * 0.78) * 0.30;
     float c = sin((p.x + p.y * 0.72) * wave_frequency * 1.85 + t * 1.23) * 0.14;
     float d = cos((p.x * 0.45 - p.y) * wave_frequency * 2.8 - t * 1.65) * 0.08;
-    return (a + b + c + d) * wave_height;
+    float e = sin((p.x * 1.7 + p.y * 0.35) * wave_frequency * 3.9 + t * 1.9) * 0.045;
+    float f = cos((p.y * 1.4 - p.x * 0.25) * wave_frequency * 4.6 - t * 2.2) * 0.035;
+    return (a + b + c + d + e + f) * wave_height;
 }
 
 void vertex() {
@@ -32,20 +34,24 @@ void fragment() {
     vec3 wave_normal = normalize(vec3(-hx * normal_strength, 1.0, -hz * normal_strength));
     NORMAL = normalize(mix(NORMAL, wave_normal, 0.78));
 
-    float broad = sin(UV.x * 17.0 + UV.y * 11.0 + t * 0.12) * 0.5 + 0.5;
-    float fine_a = sin(UV.x * 190.0 + t * 1.6) * 0.5 + 0.5;
-    float fine_b = cos(UV.y * 145.0 - t * 1.25) * 0.5 + 0.5;
-    float ripples = fine_a * 0.52 + fine_b * 0.48;
-    float depth_mix = clamp(0.22 + broad * 0.26 + ripples * 0.12, 0.0, 1.0);
+    float broad = sin(UV.x * 13.0 + UV.y * 9.0 + t * 0.10) * 0.5 + 0.5;
+    float cross_wave = cos(UV.x * 23.0 - UV.y * 16.0 - t * 0.16) * 0.5 + 0.5;
+    float fine_a = sin(UV.x * 210.0 + UV.y * 38.0 + t * 1.7) * 0.5 + 0.5;
+    float fine_b = cos(UV.y * 175.0 - UV.x * 31.0 - t * 1.35) * 0.5 + 0.5;
+    float ripples = fine_a * 0.5 + fine_b * 0.5;
+    float depth_mix = clamp(0.18 + broad * 0.20 + cross_wave * 0.12 + ripples * 0.08, 0.0, 0.72);
     vec3 water = mix(deep_color.rgb, mid_color.rgb, depth_mix);
 
-    float crest = smoothstep(0.78, 0.98, ripples) * foam_strength;
-    float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 4.0);
-    float sun_glint = smoothstep(0.90, 0.995, ripples) * 0.18;
-    water = mix(water, crest_color.rgb, clamp(crest + fresnel * 0.16 + sun_glint, 0.0, 0.48));
+    // Broken, narrow foam highlights follow intersecting wave crests.
+    float crest_a = smoothstep(0.91, 0.995, fine_a);
+    float crest_b = smoothstep(0.93, 0.998, fine_b);
+    float foam = max(crest_a * 0.55, crest_b * 0.42) * foam_strength;
+    float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 4.5);
+    float sun_glint = smoothstep(0.94, 0.999, ripples) * 0.12;
+    water = mix(water, crest_color.rgb, clamp(foam + fresnel * 0.12 + sun_glint, 0.0, 0.34));
 
     ALBEDO = water;
-    ROUGHNESS = 0.16;
-    METALLIC = 0.16;
-    SPECULAR = 0.82;
+    ROUGHNESS = 0.27;
+    METALLIC = 0.04;
+    SPECULAR = 0.62;
 }
