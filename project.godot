@@ -25,4 +25,4 @@ fire_cannon={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":32)]
 }
-textures/vram_compression/import_etc2_astc=true
+rendering/textures/vram_compression/import_etc2_astc=true
