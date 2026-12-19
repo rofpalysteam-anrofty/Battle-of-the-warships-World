@@ -358,11 +358,13 @@ static func _johnston_underwater_gear(parent: Node3D) -> void:
 	_box(parent, Vector3(0.10, 0.82, 0.60), Vector3(0, -0.42, 6.92), _mat(MID))
 
 static func _johnston_5inch_mount(parent: Node3D, at: Vector3, index: int) -> void:
-	var base := _cylinder(parent, 0.39, 0.44, 0.30, at, _mat(DARK))
-	var house := _box(parent, Vector3(0.88, 0.68, 0.92), at + Vector3(0, 0.48, 0.10), _mat(MID))
+	# The two forward mounts train toward the bow; the three aft mounts face astern.
+	var barrel_direction := -1.0 if index < 2 else 1.0
+	_cylinder(parent, 0.39, 0.44, 0.30, at, _mat(DARK))
+	_box(parent, Vector3(0.88, 0.68, 0.92), at + Vector3(0, 0.48, 0.10), _mat(MID))
 	_box(parent, Vector3(0.72, 0.08, 0.76), at + Vector3(0, 0.86, 0.10), _mat(LIGHT))
-	_cylinder(parent, 0.105, 0.13, 1.52, at + Vector3(0, 0.56, -0.88), _mat(DARK), PI / 2.0)
-	_cylinder(parent, 0.14, 0.14, 0.18, at + Vector3(0, 0.56, -1.48), _mat(LIGHT), PI / 2.0)
+	_cylinder(parent, 0.105, 0.13, 1.52, at + Vector3(0, 0.56, barrel_direction * 0.88), _mat(DARK), barrel_direction * PI / 2.0)
+	_cylinder(parent, 0.14, 0.14, 0.18, at + Vector3(0, 0.56, barrel_direction * 1.48), _mat(LIGHT), barrel_direction * PI / 2.0)
 	_box(parent, Vector3(0.22, 0.12, 0.24), at + Vector3(0, 0.92, 0.18), _mat(DARK))
 
 static func _johnston_torpedo_mount(parent: Node3D, at: Vector3) -> void:
