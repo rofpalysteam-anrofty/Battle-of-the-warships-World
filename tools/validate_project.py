@@ -78,6 +78,9 @@ def main() -> None:
         "incoming missile warning": "func _update_threat_warning() -> void:" in main_source and "INCOMING MISSILE" in main_source,
         "submarine stealth radar": 'enemy.ship_type == "submarine" and enemy.is_submerged' in main_source and "radar_display.set_contacts(blips)" in main_source,
         "progressive hull damage": "func _update_damage_appearance() -> void:" in ship_source and "DamageSmoke" in ship_source and "_hull_material.albedo_color" in ship_source,
+        "critical hull fire": "func _add_critical_fire() -> void:" in ship_source and "CriticalFireGlow" in ship_source and "hull_ratio <= 0.25" in ship_source,
+        "explosion shockwave": "TorusMesh.new()" in (ROOT / "scripts" / "explosion.gd").read_text(encoding="utf-8") and "_shockwave.scale" in (ROOT / "scripts" / "explosion.gd").read_text(encoding="utf-8"),
+        "torpedo water wake": "TorpedoWake" in (ROOT / "scripts" / "torpedo.gd").read_text(encoding="utf-8") and "wake_process.color" in (ROOT / "scripts" / "torpedo.gd").read_text(encoding="utf-8"),
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
