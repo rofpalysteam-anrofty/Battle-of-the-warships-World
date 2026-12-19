@@ -1,0 +1,386 @@
+extends RefCounted
+class_name ShipComponents
+
+const DARK := Color(0.07, 0.10, 0.12)
+const MID := Color(0.22, 0.29, 0.31)
+const LIGHT := Color(0.43, 0.47, 0.45)
+const DECK := Color(0.16, 0.20, 0.21)
+const RADAR := Color(0.20, 0.34, 0.29)
+const YELLOW := Color(0.78, 0.65, 0.28)
+
+static func build(parent: Node3D, role: String, era: String, player_owned: bool) -> StandardMaterial3D:
+	var color := Color(0.16, 0.24, 0.30) if player_owned else Color(0.10, 0.19, 0.22)
+	if era == "WWI":
+		color = Color(0.32, 0.35, 0.33) if player_owned else Color(0.27, 0.30, 0.29)
+	elif era == "MODERN":
+		color = Color(0.19, 0.30, 0.35) if player_owned else Color(0.13, 0.22, 0.27)
+	var hull_mat := _mat(color, 0.62, 0.42)
+	var size := _dimensions(role)
+	_hull(parent, size, hull_mat, era)
+	_deck(parent, size, era)
+	_bridge(parent, role, era)
+	_role(parent, role, era)
+	_life_gear(parent, size)
+	_navigation_lights(parent, size)
+	return hull_mat
+
+static func _dimensions(role: String) -> Vector3:
+	match role:
+		"aircraft_carrier": return Vector3(6.2, 1.8, 23.0)
+		"amphibious_assault": return Vector3(5.8, 1.7, 20.0)
+		"battleship", "dreadnought": return Vector3(5.8, 2.0, 19.0)
+		"battlecruiser": return Vector3(5.0, 1.8, 18.0)
+		"cruiser": return Vector3(4.5, 1.6, 16.0)
+		"submarine": return Vector3(2.7, 1.5, 15.0)
+		"destroyer", "missile_destroyer": return Vector3(3.7, 1.4, 14.0)
+		"frigate": return Vector3(3.4, 1.3, 13.0)
+		"corvette": return Vector3(3.0, 1.2, 10.5)
+		"patrol_boat": return Vector3(2.4, 1.0, 8.0)
+		_: return Vector3(4.0, 1.4, 13.0)
+
+static func _hull(parent: Node3D, s: Vector3, mat: Material, era: String) -> void:
+	_box(parent, Vector3(s.x, s.y, s.z * 0.58), Vector3(0, 0.15, 0), mat)
+	_box(parent, Vector3(s.x * 0.82, s.y * 0.88, s.z * 0.24), Vector3(0, 0.20, -s.z * 0.36), mat)
+	_box(parent, Vector3(s.x * 0.88, s.y * 0.92, s.z * 0.22), Vector3(0, 0.18, s.z * 0.37), mat)
+	_box(parent, Vector3(s.x * 0.92, 0.12, s.z * 0.76), Vector3(0, 0.86, 0), _mat(DECK))
+	_box(parent, Vector3(s.x * 0.78, 0.06, s.z * 0.70), Vector3(0, 0.94, 0), _mat(_deck_color(era)))
+	_box(parent, Vector3(s.x * 0.55, 0.18, 1.0), Vector3(0, 0.10, -s.z * 0.48), _mat(MID))
+	_box(parent, Vector3(s.x * 0.72, 0.22, 0.55), Vector3(0, 0.05, s.z * 0.49), _mat(DARK))
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.08, 0.24, s.z * 0.78), Vector3(side * s.x * 0.48, -0.35, 0), _mat(Color(0.30, 0.34, 0.33)))
+		_box(parent, Vector3(0.05, 0.12, s.z * 0.54), Vector3(side * s.x * 0.50, 0.42, 0), _mat(Color(0.72, 0.73, 0.67)))
+
+static func _deck(parent: Node3D, s: Vector3, era: String) -> void:
+	_box(parent, Vector3(s.x * 0.68, 0.10, s.z * 0.62), Vector3(0, 1.0, 0), _mat(_deck_color(era), 0.18, 0.78))
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.12, 0.16, s.z * 0.72), Vector3(side * s.x * 0.43, 1.02, 0), _mat(LIGHT))
+		for index in range(5):
+			var z := -s.z * 0.36 + float(index) * s.z * 0.18
+			_box(parent, Vector3(0.08, 0.12, 0.55), Vector3(side * s.x * 0.40, 1.13, z), _mat(DARK))
+
+static func _bridge(parent: Node3D, role: String, era: String) -> void:
+	var width := 2.1
+	var length := 2.8
+	if role in ["aircraft_carrier", "amphibious_assault"]:
+		width = 1.7
+		length = 2.4
+	if role == "submarine":
+		width = 1.0
+		length = 1.6
+	_box(parent, Vector3(width, 1.3, length), Vector3(0, 1.75, 1.1), _mat(LIGHT))
+	_box(parent, Vector3(width * 0.82, 0.7, length * 0.68), Vector3(0, 2.65, 1.05), _mat(MID))
+	_box(parent, Vector3(width * 0.65, 0.12, length * 0.55), Vector3(0, 3.05, 1.05), _mat(DECK))
+	_windows(parent, width, Vector3(0, 2.48, 1.05))
+	if era == "WWI":
+		_funnel(parent, Vector3(0, 1.5, -1.9), 2.0, 0.65)
+		_mast(parent, Vector3(0, 3.2, 1.1), 3.2, false)
+	elif era == "WWII":
+		_funnel(parent, Vector3(0, 1.5, -2.0), 2.3, 0.72)
+		_mast(parent, Vector3(0, 3.2, 1.0), 3.5, true)
+	else:
+		_mast(parent, Vector3(0, 3.0, 1.0), 3.0, true)
+		_radar(parent, Vector3(0, 4.8, 1.0), 1.1)
+		_sensor(parent, Vector3(0, 3.4, -1.0))
+
+static func _role(parent: Node3D, role: String, era: String) -> void:
+	match role:
+		"aircraft_carrier": _carrier(parent)
+		"amphibious_assault": _amphibious(parent)
+		"submarine": _submarine(parent, era)
+		"battleship", "dreadnought": _battleship(parent, era)
+		"battlecruiser": _battlecruiser(parent)
+		"cruiser": _cruiser(parent, era)
+		"destroyer": _destroyer(parent)
+		"missile_destroyer": _missile_destroyer(parent)
+		"frigate": _frigate(parent)
+		"corvette": _corvette(parent)
+		"patrol_boat": _patrol(parent)
+		_: _destroyer(parent)
+
+static func _carrier(parent: Node3D) -> void:
+	_box(parent, Vector3(5.0, 0.38, 20.0), Vector3(0, 2.25, -0.4), _mat(LIGHT))
+	_box(parent, Vector3(4.6, 0.08, 19.2), Vector3(0, 2.48, -0.4), _mat(DECK))
+	_box(parent, Vector3(1.3, 2.4, 2.5), Vector3(2.0, 3.5, 3.5), _mat(MID))
+	_box(parent, Vector3(1.0, 0.4, 2.0), Vector3(2.0, 4.9, 3.5), _mat(LIGHT))
+	_radar(parent, Vector3(2.0, 5.2, 3.5), 0.8)
+	_windows(parent, 1.2, Vector3(2.0, 4.1, 3.5))
+	for lane in [-1.5, 1.5]:
+		_box(parent, Vector3(0.07, 0.03, 17.0), Vector3(lane, 2.55, -0.8), _mat(Color(0.86, 0.84, 0.72)))
+	for mark in range(7):
+		_box(parent, Vector3(3.8, 0.025, 0.06), Vector3(0, 2.56, -8.0 + float(mark) * 2.4), _mat(Color(0.72, 0.75, 0.72)))
+	_aircraft(parent, Vector3(-1.1, 2.62, -4.0), 0.75)
+	_aircraft(parent, Vector3(0.6, 2.62, 1.0), 0.75)
+	_aircraft(parent, Vector3(-1.0, 2.62, 6.0), 0.75)
+	_gun_line(parent, [-8.0, -3.0, 3.0, 8.0], 2.8)
+
+static func _amphibious(parent: Node3D) -> void:
+	_box(parent, Vector3(4.8, 0.34, 17.0), Vector3(0, 2.1, -0.3), _mat(LIGHT))
+	_box(parent, Vector3(4.4, 0.07, 16.5), Vector3(0, 2.31, -0.3), _mat(DECK))
+	_box(parent, Vector3(1.5, 2.0, 2.6), Vector3(1.5, 3.2, 3.4), _mat(MID))
+	_radar(parent, Vector3(1.5, 4.6, 3.4), 0.75)
+	_aircraft(parent, Vector3(-1.0, 2.45, -4.0), 0.65)
+	_aircraft(parent, Vector3(0.2, 2.45, 1.0), 0.65)
+	_landing_marks(parent, 4.0, 12.0)
+	_gun_line(parent, [-7.0, 0.0, 7.0], 2.5)
+
+static func _submarine(parent: Node3D, era: String) -> void:
+	_cylinder(parent, 1.15, 1.15, 12.0, Vector3(0, 0.15, 0), _mat(DARK), PI / 2.0)
+	_cylinder(parent, 0.95, 1.0, 10.0, Vector3(0, 0.2, 0), _mat(MID), PI / 2.0)
+	_box(parent, Vector3(1.2, 1.0, 2.0), Vector3(0, 1.25, 0), _mat(LIGHT))
+	_box(parent, Vector3(0.14, 1.3, 1.6), Vector3(0, 2.2, 0.1), _mat(DARK))
+	_box(parent, Vector3(0.12, 1.2, 1.8), Vector3(0, 1.1, 5.5), _mat(MID))
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(1.0, 0.12, 0.7), Vector3(side, 0.1, 5.8), _mat(DARK))
+		_box(parent, Vector3(0.12, 0.75, 1.8), Vector3(side, 0.0, -5.3), _mat(MID))
+	_periscope(parent, Vector3(0, 2.8, 0.2))
+	if era == "MODERN":
+		_sensor(parent, Vector3(0, 2.5, -0.2))
+		_sonar_dome(parent, Vector3(0, -0.25, -6.0))
+
+static func _battleship(parent: Node3D, era: String) -> void:
+	_turret(parent, Vector3(0, 1.35, -6.2), 1.0, 3, 3.6)
+	_turret(parent, Vector3(0, 1.35, -2.5), 1.0, 3, 3.4)
+	_turret(parent, Vector3(0, 1.35, 5.6), 1.0, 3, 3.6)
+	_secondary(parent, [-5.0, -1.0, 3.0, 7.0], 2.35)
+	_rangefinder(parent, Vector3(0, 4.2, 1.0))
+	if era == "WWI":
+		_funnel(parent, Vector3(0, 2.0, -1.2), 2.8, 0.75)
+		_funnel(parent, Vector3(0, 2.0, -3.8), 2.5, 0.7)
+	else:
+		_funnel(parent, Vector3(0, 2.0, -2.0), 2.2, 0.65)
+	_mast(parent, Vector3(0, 4.5, 1.0), 3.8, true)
+	_armor(parent, 5.5, 17.0)
+
+static func _battlecruiser(parent: Node3D) -> void:
+	_turret(parent, Vector3(0, 1.3, -5.8), 0.85, 2, 3.2)
+	_turret(parent, Vector3(0, 1.3, -1.8), 0.85, 2, 3.2)
+	_turret(parent, Vector3(0, 1.3, 5.4), 0.85, 2, 3.2)
+	_funnel(parent, Vector3(0, 2.0, -2.0), 2.6, 0.7)
+	_funnel(parent, Vector3(0, 2.0, -4.2), 2.2, 0.62)
+	_mast(parent, Vector3(0, 4.0, 1.0), 3.2, true)
+	_secondary(parent, [-4.0, 1.0, 6.0], 2.1)
+
+static func _cruiser(parent: Node3D, era: String) -> void:
+	_turret(parent, Vector3(0, 1.3, -5.0), 0.75, 2, 2.8)
+	_turret(parent, Vector3(0, 1.3, 4.8), 0.75, 2, 2.8)
+	_funnel(parent, Vector3(0, 2.0, -2.4), 2.2, 0.6)
+	_mast(parent, Vector3(0, 3.8, 1.2), 3.0, true)
+	_secondary(parent, [-3.0, 0.0, 3.0], 1.8)
+	if era == "MODERN":
+		_vls(parent, Vector3(0, 1.25, -2.5), 8, 0.9)
+		_radar(parent, Vector3(0, 5.0, 1.2), 0.9)
+
+static func _destroyer(parent: Node3D) -> void:
+	_turret(parent, Vector3(0, 1.2, -4.6), 0.58, 1, 2.5)
+	_turret(parent, Vector3(0, 1.2, 4.2), 0.58, 1, 2.5)
+	_funnel(parent, Vector3(0, 1.8, -1.5), 1.8, 0.48)
+	_mast(parent, Vector3(0, 3.3, 1.0), 2.6, true)
+	_torpedoes(parent, Vector3(0, 1.3, -0.2))
+	_depth_charges(parent, 5.0)
+	_gun_line(parent, [-3.0, 3.0], 2.1)
+
+static func _missile_destroyer(parent: Node3D) -> void:
+	_turret(parent, Vector3(0, 1.2, -5.0), 0.62, 1, 2.6)
+	_vls(parent, Vector3(0, 1.3, -2.8), 16, 0.75)
+	_vls(parent, Vector3(0, 1.3, 4.0), 12, 0.75)
+	_mast(parent, Vector3(0, 3.4, 1.0), 2.8, true)
+	_radar(parent, Vector3(0, 5.2, 1.0), 1.0)
+	_sensor(parent, Vector3(0, 3.6, -1.8))
+	_ciws(parent, Vector3(1.25, 1.6, 4.8))
+	_ciws(parent, Vector3(-1.25, 1.6, 4.8))
+
+static func _frigate(parent: Node3D) -> void:
+	_turret(parent, Vector3(0, 1.15, -4.2), 0.5, 1, 2.2)
+	_vls(parent, Vector3(0, 1.25, -2.0), 8, 0.62)
+	_mast(parent, Vector3(0, 3.2, 1.0), 2.7, true)
+	_radar(parent, Vector3(0, 4.9, 1.0), 0.8)
+	_torpedoes(parent, Vector3(0, 1.25, 0.2))
+	_ciws(parent, Vector3(0, 1.5, 4.2))
+	_helicopter_pad(parent, 4.5, 2.5)
+
+static func _corvette(parent: Node3D) -> void:
+	_turret(parent, Vector3(0, 1.1, -3.5), 0.48, 1, 2.0)
+	_mast(parent, Vector3(0, 3.0, 0.8), 2.3, true)
+	_radar(parent, Vector3(0, 4.4, 0.8), 0.65)
+	_launchers(parent, Vector3(0, 1.3, -0.5), 4)
+	_gun_line(parent, [-2.0, 2.0], 1.7)
+
+static func _patrol(parent: Node3D) -> void:
+	_turret(parent, Vector3(0, 1.0, -2.8), 0.4, 1, 1.6)
+	_mast(parent, Vector3(0, 2.8, 0.6), 1.9, false)
+	_radar(parent, Vector3(0, 4.0, 0.6), 0.5)
+	_windows(parent, 1.8, Vector3(0, 2.2, 1.0))
+	_life_ring(parent, Vector3(-1.2, 1.7, 2.4))
+	_life_ring(parent, Vector3(1.2, 1.7, 2.4))
+
+static func _turret(parent: Node3D, at: Vector3, radius: float, barrels: int, length: float) -> void:
+	_cylinder(parent, radius, radius * 1.08, 0.52, at, _mat(DARK))
+	_cylinder(parent, radius * 0.84, radius, 0.24, at + Vector3(0, 0.35, 0), _mat(MID))
+	for index in range(barrels):
+		var offset := (float(index) - float(barrels - 1) * 0.5) * 0.22
+		_cylinder(parent, 0.105, 0.13, length, at + Vector3(offset, 0.48, -length * 0.48), _mat(DARK), PI / 2.0)
+
+static func _secondary(parent: Node3D, positions: Array, height: float) -> void:
+	for z in positions:
+		for side in [-1.0, 1.0]:
+			_turret(parent, Vector3(side * 1.75, height, float(z)), 0.32, 1, 1.4)
+
+static func _gun_line(parent: Node3D, positions: Array, height: float) -> void:
+	for z in positions:
+		for side in [-1.0, 1.0]:
+			_cylinder(parent, 0.28, 0.32, 0.28, Vector3(side * 1.75, height, float(z)), _mat(DARK))
+			_box(parent, Vector3(0.12, 0.12, 0.9), Vector3(side * 1.75, height + 0.18, float(z) - 0.35), _mat(LIGHT))
+
+static func _funnel(parent: Node3D, at: Vector3, height: float, radius: float) -> void:
+	_cylinder(parent, radius * 0.72, radius, height, at + Vector3(0, height * 0.5, 0), _mat(MID))
+	_cylinder(parent, radius * 0.78, radius * 0.78, 0.18, at + Vector3(0, height + 0.08, 0), _mat(DARK))
+	_box(parent, Vector3(radius * 1.8, 0.12, radius * 1.8), at + Vector3(0, 0.22, 0), _mat(DARK))
+
+static func _mast(parent: Node3D, at: Vector3, height: float, braced: bool) -> void:
+	_cylinder(parent, 0.07, 0.11, height, at + Vector3(0, height * 0.5, 0), _mat(DARK))
+	_box(parent, Vector3(1.5, 0.08, 0.08), at + Vector3(0, height * 0.72, 0), _mat(MID))
+	_box(parent, Vector3(0.08, 0.08, 1.2), at + Vector3(0, height * 0.72, 0), _mat(MID))
+	if braced:
+		for side in [-1.0, 1.0]:
+			_box(parent, Vector3(0.07, height * 0.62, 0.07), at + Vector3(side * 0.38, height * 0.30, 0), _mat(DARK))
+	_antenna(parent, at + Vector3(0, height, 0))
+
+static func _radar(parent: Node3D, at: Vector3, radius: float) -> void:
+	_cylinder(parent, 0.08, 0.12, 0.45, at + Vector3(0, 0.22, 0), _mat(DARK))
+	_box(parent, Vector3(radius * 1.8, 0.12, 0.18), at + Vector3(0, 0.5, 0), _mat(RADAR))
+	_box(parent, Vector3(0.12, 0.12, radius * 1.8), at + Vector3(0, 0.5, 0), _mat(RADAR))
+	_cylinder(parent, 0.07, 0.07, 0.7, at + Vector3(0, 0.9, 0), _mat(DARK))
+
+static func _sensor(parent: Node3D, at: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.12, 0.8, 0.16), at + Vector3(side * 0.48, 0.4, 0), _mat(RADAR))
+	_box(parent, Vector3(1.3, 0.12, 0.18), at + Vector3(0, 0.8, 0), _mat(DARK))
+	_box(parent, Vector3(0.18, 0.18, 0.18), at + Vector3(0, 1.0, 0), _mat(YELLOW))
+
+static func _windows(parent: Node3D, width: float, at: Vector3) -> void:
+	for index in range(5):
+		var x := -width * 0.36 + float(index) * width * 0.18
+		_box(parent, Vector3(0.16, 0.18, 0.04), at + Vector3(x, 0, -0.72), _mat(Color(0.08, 0.22, 0.29), 0.3, 0.18))
+
+static func _vls(parent: Node3D, at: Vector3, cells: int, spacing: float) -> void:
+	var rows := int(ceil(float(cells) / 2.0))
+	for index in range(cells):
+		var row := int(index / 2)
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var z := float(row) * spacing - float(rows - 1) * spacing * 0.5
+		_box(parent, Vector3(0.34, 0.32, 0.34), at + Vector3(side * 0.38, 0, z), _mat(DARK))
+		_box(parent, Vector3(0.22, 0.08, 0.22), at + Vector3(side * 0.38, 0.2, z), _mat(LIGHT))
+
+static func _ciws(parent: Node3D, at: Vector3) -> void:
+	_box(parent, Vector3(0.9, 0.45, 0.9), at, _mat(MID))
+	_cylinder(parent, 0.34, 0.42, 0.3, at + Vector3(0, 0.34, 0), _mat(DARK))
+	for index in range(6):
+		var angle := TAU * float(index) / 6.0
+		_box(parent, Vector3(0.07, 0.07, 0.72), at + Vector3(cos(angle) * 0.16, 0.55, -0.25), _mat(DARK))
+
+static func _torpedoes(parent: Node3D, at: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		_cylinder(parent, 0.16, 0.18, 1.6, at + Vector3(side * 0.42, 0.22, 0), _mat(DARK), PI / 2.0)
+		_cylinder(parent, 0.18, 0.18, 0.08, at + Vector3(side * 0.42, 0.22, -0.82), _mat(LIGHT), PI / 2.0)
+
+static func _depth_charges(parent: Node3D, z: float) -> void:
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.7, 0.22, 1.0), Vector3(side * 1.2, 1.2, z), _mat(DARK))
+		for index in range(3):
+			_cylinder(parent, 0.14, 0.16, 0.7, Vector3(side * 1.2, 1.42, z - 0.3 + float(index) * 0.3), _mat(MID))
+
+static func _launchers(parent: Node3D, at: Vector3, count: int) -> void:
+	for index in range(count):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var row := int(index / 2)
+		_box(parent, Vector3(0.46, 0.42, 1.5), at + Vector3(side * 0.85, 0, float(row)), _mat(DARK))
+		_box(parent, Vector3(0.32, 0.26, 1.3), at + Vector3(side * 0.85, 0.34, float(row)), _mat(MID))
+
+static func _helicopter_pad(parent: Node3D, z: float, width: float) -> void:
+	_box(parent, Vector3(width, 0.08, 3.0), Vector3(0, 1.45, z), _mat(DECK))
+	_box(parent, Vector3(width * 0.6, 0.025, 0.08), Vector3(0, 1.51, z), _mat(YELLOW))
+	_box(parent, Vector3(0.08, 0.025, 2.0), Vector3(0, 1.51, z), _mat(YELLOW))
+
+static func _aircraft(parent: Node3D, at: Vector3, factor: float) -> void:
+	_box(parent, Vector3(0.38, 0.16, 1.25), at, _mat(MID))
+	_box(parent, Vector3(2.1, 0.08, 0.38) * factor, at + Vector3(0, 0.06, 0), _mat(LIGHT))
+	_box(parent, Vector3(0.8, 0.06, 0.28) * factor, at + Vector3(0, 0.10, 0.48), _mat(MID))
+	_cylinder(parent, 0.08, 0.1, 0.4, at + Vector3(0, 0.08, -0.7), _mat(DARK), PI / 2.0)
+
+static func _landing_marks(parent: Node3D, width: float, length: float) -> void:
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.06, 0.03, length), Vector3(side * width * 0.38, 2.37, -0.2), _mat(Color(0.82, 0.82, 0.72)))
+	_box(parent, Vector3(width * 0.55, 0.03, 0.08), Vector3(0, 2.37, -length * 0.35), _mat(YELLOW))
+
+static func _rangefinder(parent: Node3D, at: Vector3) -> void:
+	_box(parent, Vector3(1.5, 0.18, 0.3), at, _mat(DARK))
+	for side in [-1.0, 1.0]:
+		_cylinder(parent, 0.13, 0.13, 0.18, at + Vector3(side * 0.55, 0, -0.18), _mat(Color(0.08, 0.16, 0.20)), PI / 2.0)
+
+static func _periscope(parent: Node3D, at: Vector3) -> void:
+	_cylinder(parent, 0.045, 0.055, 1.2, at + Vector3(0, 0.6, 0), _mat(LIGHT))
+	_box(parent, Vector3(0.36, 0.08, 0.08), at + Vector3(0, 1.15, 0), _mat(DARK))
+
+static func _sonar_dome(parent: Node3D, at: Vector3) -> void:
+	_cylinder(parent, 0.42, 0.55, 0.35, at, _mat(DARK))
+	_cylinder(parent, 0.34, 0.42, 0.18, at + Vector3(0, -0.18, 0), _mat(MID))
+
+static func _antenna(parent: Node3D, at: Vector3) -> void:
+	_cylinder(parent, 0.025, 0.035, 0.9, at + Vector3(0, 0.45, 0), _mat(DARK))
+	_box(parent, Vector3(0.65, 0.04, 0.04), at + Vector3(0, 0.65, 0), _mat(LIGHT))
+
+static func _life_ring(parent: Node3D, at: Vector3) -> void:
+	_cylinder(parent, 0.16, 0.16, 0.07, at, _mat(Color(0.82, 0.28, 0.12)), PI / 2.0)
+
+static func _life_gear(parent: Node3D, size: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		for index in range(3):
+			var z := -size.z * 0.25 + float(index) * size.z * 0.25
+			_life_ring(parent, Vector3(side * size.x * 0.40, 1.4, z))
+			_box(parent, Vector3(0.34, 0.22, 0.65), Vector3(side * size.x * 0.35, 1.22, z + 0.5), _mat(Color(0.72, 0.30, 0.12)))
+
+static func _navigation_lights(parent: Node3D, size: Vector3) -> void:
+	_box(parent, Vector3(0.16, 0.12, 0.24), Vector3(-size.x * 0.46, 1.12, -size.z * 0.38), _mat(Color(0.9, 0.12, 0.08)))
+	_box(parent, Vector3(0.16, 0.12, 0.24), Vector3(size.x * 0.46, 1.12, -size.z * 0.38), _mat(Color(0.12, 0.85, 0.25)))
+
+static func _armor(parent: Node3D, width: float, length: float) -> void:
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.12, 0.58, length * 0.82), Vector3(side * width * 0.48, 0.05, 0), _mat(Color(0.20, 0.24, 0.24)))
+
+static func _deck_color(era: String) -> Color:
+	match era:
+		"WWI": return Color(0.38, 0.31, 0.23)
+		"WWII": return Color(0.29, 0.33, 0.31)
+		_: return Color(0.24, 0.29, 0.31)
+
+static func _mat(color: Color, metallic: float = 0.35, roughness: float = 0.58) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	return material
+
+static func _box(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	instance.mesh = mesh
+	instance.position = at
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(instance)
+	return instance
+
+static func _cylinder(parent: Node3D, top_radius: float, bottom_radius: float, height: float, at: Vector3, material: Material, rotate_x: float = 0.0) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.height = height
+	instance.mesh = mesh
+	instance.position = at
+	instance.rotation.x = rotate_x
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(instance)
+	return instance
