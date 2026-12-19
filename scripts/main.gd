@@ -106,20 +106,24 @@ func _build_world() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.12, 0.28, 0.48)
-	sky_mat.sky_horizon_color = Color(0.55, 0.68, 0.76)
+	sky_mat.sky_top_color = Color(0.055, 0.13, 0.23)
+	sky_mat.sky_horizon_color = Color(0.42, 0.54, 0.61)
+	sky_mat.ground_bottom_color = Color(0.045, 0.075, 0.09)
+	sky_mat.ground_horizon_color = Color(0.24, 0.34, 0.39)
+	sky_mat.sun_angle_max = 18.0
+	sky_mat.sun_curve = 0.12
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.65, 0.75, 0.88)
-	env.ambient_light_energy = 0.95
+	env.ambient_light_energy = 0.78
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.08
+	env.tonemap_exposure = 0.92
 	env.ambient_light_sky_contribution = 0.72
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.52, 0.66, 0.74)
-	env.fog_density = 0.0018
+	env.fog_density = 0.00125
 	env.fog_sky_affect = 0.32
 	world_env.environment = env
 	add_child(world_env)
@@ -139,7 +143,7 @@ func _build_world() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.65
+	sun.light_energy = 1.35
 	sun.directional_shadow_max_distance = 180.0
 	sun.shadow_bias = 0.035
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
