@@ -661,7 +661,7 @@ func _advance_mission_wave() -> void:
 		add_child(enemy)
 		enemy.set_ship_type(str(profile["role"]), str(profile["era"]))
 		enemies.append(enemy)
-		var key := enemy.get_instance_id()
+		var key: int = enemy.get_instance_id()
 		enemy_fire_timers[key] = 1.2 + float(i) * 0.6
 		enemy_torpedo_timers[key] = 4.5 + float(i)
 		if enemy.ship_type == "missile_destroyer":
