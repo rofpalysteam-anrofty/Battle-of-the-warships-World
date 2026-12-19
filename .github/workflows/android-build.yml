@@ -1,0 +1,73 @@
+name: Android APK build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "project.godot"
+      - "export_presets.cfg"
+      - "scenes/**"
+      - "scripts/**"
+      - "shaders/**"
+      - "data/**"
+      - ".github/workflows/android-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    name: Export Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Godot and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Import project
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ERROR:' /tmp/godot-import.log; then
+            echo "Godot import reported errors."
+            exit 1
+          fi
+
+      - name: Export debug APK
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build/android
+          godot --headless --path . --export-debug "Android" "build/android/BattleOfTheWarshipsWorld-debug.apk" 2>&1 | tee /tmp/godot-android-export.log
+          test -s build/android/BattleOfTheWarshipsWorld-debug.apk
+          file build/android/BattleOfTheWarshipsWorld-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Battle-of-the-Warships-World-Android-debug
+          path: build/android/BattleOfTheWarshipsWorld-debug.apk
+          if-no-files-found: error
+          retention-days: 14
