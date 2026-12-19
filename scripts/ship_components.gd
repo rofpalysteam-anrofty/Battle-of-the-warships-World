@@ -478,6 +478,25 @@ static func _surface_detail(parent: Node3D, size: Vector3, era: String, role: St
 		var vent_z := -size.z * 0.22 + float(index) * size.z * 0.14
 		_cylinder(parent, 0.12, 0.16, 0.28, Vector3(0, 1.18, vent_z), deck_fitting)
 		_box(parent, Vector3(0.34, 0.06, 0.32), Vector3(0, 1.34, vent_z), hull_accent)
+	# Distinct structural details by ship class: armor belts for capital ships,
+	# angled signature panels for modern escorts, and hangar doors for aviation ships.
+	if role in ["battleship", "dreadnought", "battlecruiser"]:
+		for side in [-1.0, 1.0]:
+			_box(parent, Vector3(0.08, 0.42, size.z * 0.48), Vector3(side * size.x * 0.43, 0.02, 0.02), _mat(Color(0.10, 0.14, 0.16), 0.72, 0.48))
+			for index in range(5):
+				var armor_z := -size.z * 0.22 + float(index) * size.z * 0.11
+				_box(parent, Vector3(0.10, 0.035, 0.72), Vector3(side * size.x * 0.44, 0.25, armor_z), rail_mat)
+	elif role in ["missile_destroyer", "frigate", "corvette"]:
+		for side in [-1.0, 1.0]:
+			var signature_panel := _box(parent, Vector3(0.10, 0.72, size.z * 0.28), Vector3(side * size.x * 0.39, 2.12, 0.15), _mat(Color(0.16, 0.23, 0.26), 0.52, 0.62))
+			signature_panel.rotation.z = side * -0.10
+			_box(parent, Vector3(0.06, 0.10, size.z * 0.22), Vector3(side * size.x * 0.41, 2.52, 0.15), rail_mat)
+	elif role in ["aircraft_carrier", "amphibious_assault"]:
+		for side in [-1.0, 1.0]:
+			for door_index in range(3):
+				var door_z := -size.z * 0.22 + float(door_index) * size.z * 0.17
+				_box(parent, Vector3(0.045, 0.62, 1.25), Vector3(side * size.x * 0.43, 1.62, door_z), hull_accent)
+				_box(parent, Vector3(0.055, 0.05, 1.12), Vector3(side * size.x * 0.44, 1.92, door_z), rail_mat)
 
 static func _deck_color(era: String) -> Color:
 	match era:
