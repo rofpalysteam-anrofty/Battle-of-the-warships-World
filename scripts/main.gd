@@ -80,6 +80,7 @@ func _build_player() -> void:
 	player = ShipScript.new()
 	player.is_player = true
 	player.ship_name = "WNS DESTINY"
+	player.ship_class = "WWII"
 	player.position = Vector3(0, 0, 0)
 	add_child(player)
 
@@ -138,7 +139,16 @@ func _build_hud() -> void:
 	layer.add_child(torpedo)
 	torpedo_button = torpedo
 
-	var controls := Label.new()
+	var class_label := Label.new()
+class_label.text = "SELECT CLASS"
+class_label.position = Vector2(370, 22)
+class_label.add_theme_color_override("font_color", Color(0.9, 0.95, 1.0))
+layer.add_child(class_label)
+_add_class_button(layer, "WWI", Vector2(370, 52))
+_add_class_button(layer, "WWII", Vector2(470, 52))
+_add_class_button(layer, "MODERN", Vector2(570, 52))
+
+var controls := Label.new()
 	controls.text = "MOVE: WASD / ARROWS     AIM: SHIP DIRECTION"
 	controls.position = Vector2(20, 660)
 	controls.add_theme_color_override("font_color", Color(0.85, 0.93, 1))
@@ -149,6 +159,32 @@ func _build_hud() -> void:
 	_add_move_button(layer, "◀", Vector2(25, 580), Vector2(-1, 0))
 	_add_move_button(layer, "▶", Vector2(205, 580), Vector2(1, 0))
 
+func _add_class_button(layer: CanvasLayer, class_name: String, at: Vector2) -> void:
+	var btn := Button.new()
+	btn.text = class_name
+	btn.position = at
+	btn.size = Vector2(90, 42)
+	btn.pressed.connect(func() -> void: _select_ship_class(class_name))
+	layer.add_child(btn)
+
+func _select_ship_class(class_name: String) -> void:
+	if battle_over or not is_instance_valid(player):
+		return
+	player.ship_class = class_name
+	match class_name:
+		"WWI":
+			player.move_speed = 10.0
+			player.cannon_damage = 42.0
+			player.torpedo_damage = 48.0
+		"WWII":
+			player.move_speed = 13.0
+			player.cannon_damage = 35.0
+			player.torpedo_damage = 55.0
+		"MODERN":
+			player.move_speed = 17.0
+			player.cannon_damage = 30.0
+			player.torpedo_damage = 65.0
+	status_label.text = "%s CLASS SELECTED" % class_name
 func _add_move_button(layer: CanvasLayer, caption: String, at: Vector2, direction: Vector2) -> void:
 	var btn := Button.new()
 	btn.text = caption
@@ -165,7 +201,7 @@ func _update_player(delta: float) -> void:
 		input_dir = move_vector
 	if input_dir.length() > 0.1:
 		var forward := Vector3(input_dir.x, 0, input_dir.y).normalized()
-		player.position += forward * 13.0 * delta
+		player.position += forward * player.move_speed * delta
 		var target_yaw := atan2(-forward.x, -forward.z)
 		player.rotation.y = lerp_angle(player.rotation.y, target_yaw, delta * 3.0)
 	player.position.x = clampf(player.position.x, -100, 100)
@@ -221,7 +257,7 @@ func _on_shell_hit(target: Node3D) -> void:
 			battle_over = true
 			status_label.text = "SHIP LOST  •  TAP FIRE TO RESTART"
 	elif target in enemies:
-		target.take_damage(35.0)
+		target.take_damage(player.cannon_damage)
 		if target.health <= 0.0:
 			score += 100
 
@@ -256,6 +292,6 @@ func _on_torpedo_hit(target: Node3D) -> void:
 	if not is_instance_valid(target):
 		return
 	if target in enemies:
-		target.take_damage(55.0)
+		target.take_damage(player.torpedo_damage)
 		if target.health <= 0.0:
 			score += 150
