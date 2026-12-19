@@ -127,6 +127,21 @@ func _build_hud() -> void:
 	controls.add_theme_color_override("font_color", Color(0.85, 0.93, 1))
 	layer.add_child(controls)
 
+	_add_move_button(layer, "▲", Vector2(115, 535), Vector2(0, -1))
+	_add_move_button(layer, "▼", Vector2(115, 625), Vector2(0, 1))
+	_add_move_button(layer, "◀", Vector2(25, 580), Vector2(-1, 0))
+	_add_move_button(layer, "▶", Vector2(205, 580), Vector2(1, 0))
+
+func _add_move_button(layer: CanvasLayer, caption: String, at: Vector2, direction: Vector2) -> void:
+	var btn := Button.new()
+	btn.text = caption
+	btn.position = at
+	btn.size = Vector2(78, 78)
+	btn.add_theme_font_size_override("font_size", 28)
+	btn.button_down.connect(func() -> void: move_vector = direction)
+	btn.button_up.connect(func() -> void: move_vector = Vector2.ZERO)
+	layer.add_child(btn)
+
 func _update_player(delta: float) -> void:
 	var input_dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	if input_dir == Vector2.ZERO:
