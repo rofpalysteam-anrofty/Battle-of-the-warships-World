@@ -15,6 +15,7 @@ var is_submerged := false
 var _hull_material: StandardMaterial3D
 var _damage_smoke: GPUParticles3D
 var _damage_fx_added := false
+var _critical_fire_added := false
 
 func _ready() -> void:
 	_build_model()
@@ -187,6 +188,8 @@ func _update_damage_appearance() -> void:
 		var scorched_color := Color(0.12, 0.10, 0.09)
 		_hull_material.albedo_color = scorched_color.lerp(clean_color, hull_ratio)
 		_hull_material.roughness = lerpf(0.9, 0.48, hull_ratio)
+	if hull_ratio <= 0.25 and not _critical_fire_added:
+		_add_critical_fire()
 	if hull_ratio <= 0.55 and not _damage_fx_added:
 		_damage_fx_added = true
 		_damage_smoke = GPUParticles3D.new()
@@ -210,3 +213,34 @@ func _update_damage_appearance() -> void:
 		smoke_mesh.height = 0.84
 		_damage_smoke.draw_pass_1 = smoke_mesh
 		add_child(_damage_smoke)
+
+func _add_critical_fire() -> void:
+	_critical_fire_added = true
+	var fire := GPUParticles3D.new()
+	fire.name = "CriticalFire"
+	fire.position = Vector3(0.7, 1.8, -1.8)
+	fire.amount = 36
+	fire.lifetime = 0.9
+	fire.emitting = true
+	var fire_process := ParticleProcessMaterial.new()
+	fire_process.direction = Vector3(0.0, 1.0, 0.0)
+	fire_process.spread = 32.0
+	fire_process.initial_velocity_min = 1.0
+	fire_process.initial_velocity_max = 3.8
+	fire_process.gravity = Vector3(0.0, 1.8, 0.0)
+	fire_process.scale_min = 0.18
+	fire_process.scale_max = 0.48
+	fire_process.color = Color(1.0, 0.28, 0.035, 0.92)
+	fire.process_material = fire_process
+	var flame_mesh := SphereMesh.new()
+	flame_mesh.radius = 0.28
+	flame_mesh.height = 0.56
+	fire.draw_pass_1 = flame_mesh
+	add_child(fire)
+	var glow := OmniLight3D.new()
+	glow.name = "CriticalFireGlow"
+	glow.position = fire.position
+	glow.light_color = Color(1.0, 0.24, 0.035)
+	glow.light_energy = 2.2
+	glow.omni_range = 9.0
+	add_child(glow)
