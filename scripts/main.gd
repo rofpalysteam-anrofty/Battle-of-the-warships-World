@@ -63,6 +63,7 @@ var mission_wave := 1
 var mission_generation := 0
 var menu_panel: PanelContainer
 var menu_content: Label
+var menu_context_button: Button
 var menu_page := "HOME"
 var selected_team := "ALLIED FLEET"
 var high_graphics := true
@@ -435,6 +436,10 @@ func _build_hud() -> void:
 	menu_content.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	menu_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu_box.add_child(menu_content)
+	menu_context_button = Button.new()
+	menu_context_button.visible = false
+	menu_context_button.pressed.connect(_on_menu_context_pressed)
+	menu_box.add_child(menu_context_button)
 	var menu_actions := HBoxContainer.new()
 	menu_box.add_child(menu_actions)
 	var previous_ship := Button.new()
@@ -465,46 +470,41 @@ func _show_menu_page(page: String) -> void:
 	menu_page = page
 	if not is_instance_valid(menu_content):
 		return
+	menu_context_button.visible = false
 	match page:
 		"HOME":
-			menu_content.text = "COMMAND BRIDGE\\nChoose a battle era above, then resume the battle.\\nCurrent campaign: %s • Wave %d/%d" % [mission_era, mission_wave, MISSION_WAVES]
+			menu_content.text = "COMMAND BRIDGE\nChoose a battle era above, then resume the battle.\nCurrent campaign: %s • Wave %d/%d" % [mission_era, mission_wave, MISSION_WAVES]
 		"FLEET":
 			if not ship_catalog.is_empty():
 				var profile: Dictionary = ship_catalog[selected_ship_index]
-				menu_content.text = "FLEET SELECTION  •  %d / %d\\n%s\\n%s • %s\\n%s" % [selected_ship_index + 1, ship_catalog.size(), profile.get("name", "WARSHIP"), profile.get("era", ""), profile.get("country", ""), profile.get("vessel_type", "")]
+				menu_content.text = "FLEET SELECTION  •  %d / %d\n%s\n%s • %s\n%s" % [selected_ship_index + 1, ship_catalog.size(), profile.get("name", "WARSHIP"), profile.get("era", ""), profile.get("country", ""), profile.get("vessel_type", "")]
 			else:
 				menu_content.text = "FLEET DATA UNAVAILABLE"
 		"TEAM":
-			menu_content.text = "FLEET COMMAND\\nSELECTED SIDE: %s\\nChoose your fleet identity." % selected_team
+			menu_content.text = "FLEET COMMAND\nSELECTED SIDE: %s\nChoose your fleet identity." % selected_team
+			menu_context_button.text = "SWITCH TEAM"
+			menu_context_button.visible = true
 		"SETTINGS":
-			menu_content.text = "DISPLAY SETTINGS\\nGraphics preset: %s\\nCamera field of view: %d°\\nUse the button below to switch the visual preset." % ["HIGH" if high_graphics else "PERFORMANCE", int(camera.fov) if is_instance_valid(camera) else 62]
+			menu_content.text = "DISPLAY SETTINGS\nGraphics preset: %s\nCamera field of view: %d°\nUse the button below to switch the visual preset." % ["HIGH" if high_graphics else "PERFORMANCE", int(camera.fov) if is_instance_valid(camera) else 62]
+			menu_context_button.text = "TOGGLE GRAPHICS PRESET"
+			menu_context_button.visible = true
 		_:
 			menu_content.text = "COMMAND"
+func _on_menu_context_pressed() -> void:
 	if menu_page == "TEAM":
-		var team_button := Button.new()
-		team_button.text = "SWITCH TEAM"
-		team_button.pressed.connect(func() -> void:
-			selected_team = "AXIS FLEET" if selected_team == "ALLIED FLEET" else "ALLIED FLEET"
-			_show_menu_page("TEAM")
-		)
-		# Reuse the menu content area; team switching is exposed through a contextual action.
-		menu_content.add_child(team_button)
+		selected_team = "AXIS FLEET" if selected_team == "ALLIED FLEET" else "ALLIED FLEET"
+		_show_menu_page("TEAM")
 	elif menu_page == "SETTINGS":
-		var graphics_button := Button.new()
-		graphics_button.text = "TOGGLE GRAPHICS PRESET"
-		graphics_button.pressed.connect(func() -> void:
-			high_graphics = not high_graphics
-			if is_instance_valid(camera):
-				camera.fov = 62.0 if high_graphics else 68.0
-			_show_menu_page("SETTINGS")
-		)
-		menu_content.add_child(graphics_button)
+		high_graphics = not high_graphics
+		if is_instance_valid(camera):
+			camera.fov = 62.0 if high_graphics else 68.0
+		_show_menu_page("SETTINGS")
 
 func _fit_hud_to_viewport(layer: CanvasLayer) -> void:
 	if not is_instance_valid(layer):
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	var scale_factor := maxf(viewport_size.x / 1280.0, viewport_size.y / 720.0)
+	var scale_factor := minf(viewport_size.x / 1280.0, viewport_size.y / 720.0)
 	scale_factor = maxf(scale_factor, 0.55)
 	var offset := Vector2(
 		(viewport_size.x - 1280.0 * scale_factor) * 0.5,
