@@ -41,3 +41,10 @@ Configure the Android export template and SDK in Godot, then add an Android expo
 This is an original project inspired by naval-combat games. It does not contain proprietary code, models, textures, sounds, or configuration files from *Battle of Warships*. Placeholder geometry is generated at runtime and will be replaced with original game assets as development continues.
 
 The requested ~224 MB APK size is a content target, not a guaranteed build size. Final size depends on real ship models, textures, audio, maps, and Android packaging.
+
+## Medical and repair support
+
+- HMHS Britannic and USNS Mercy use a dedicated hospital-ship model with white hull/superstructure and red-cross markings; both remain non-combat vessels.
+- Enemy waves only include entries marked `combat_capable`, so passenger, cargo, hospital, research, icebreaker, and energy vessels are no longer spawned as hostile warships.
+- The **MEDIC SUPPORT** control deploys or recalls an allied hospital ship. It follows the player and restores up to 7% of maximum hull health every four seconds while within support range. Healing never exceeds maximum hull health.
+- A green expanding pulse and a medical beacon indicate each repair. The effect is a game mechanic and does not imply the historical vessel was an armed escort.
