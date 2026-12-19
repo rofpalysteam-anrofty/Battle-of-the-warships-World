@@ -416,6 +416,8 @@ func fire_cannon() -> void:
 	if battle_over and player.health <= 0.0:
 		get_tree().reload_current_scene()
 		return
+	if battle_over:
+		return
 	if fire_cooldown > 0.0:
 		return
 	fire_cooldown = 1.0
