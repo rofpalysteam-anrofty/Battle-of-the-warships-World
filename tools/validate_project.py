@@ -86,6 +86,7 @@ def main() -> None:
         "selectable era missions": "func _start_mission(era: String) -> void:" in main_source and "_add_mission_button(layer, \"WWI\"" in main_source and "_add_mission_button(layer, \"WWII\"" in main_source and "_add_mission_button(layer, \"MODERN\"" in main_source,
         "mission progress tracking": "mission_destroyed += 1" in main_source and "MISSION COMPLETE" in main_source and "mission_destroyed, mission_total" in main_source,
         "three escalating mission waves": "const MISSION_WAVES := 3" in main_source and "func _advance_mission_wave() -> void:" in main_source and "mission_wave += 1" in main_source and "mission_wave, MISSION_WAVES" in main_source,
+        "cannon blocked during mission intermission": "if battle_over and player.health <= 0.0:" in main_source and "if battle_over:\n\t\treturn\n\tif fire_cooldown > 0.0:" in main_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
