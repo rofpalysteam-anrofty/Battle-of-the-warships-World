@@ -77,6 +77,11 @@ var home_map_actions: HBoxContainer
 var home_era_button: Button
 var home_preview_map_index := 0
 var menu_page := "HOME"
+var starter_choice_id := ""
+var starter_choice_buttons: Dictionary = {}
+var starter_confirm_button: Button
+const STARTER_SHIP_IDS := ["uss_johnston_dd557", "sms_emden", "uss_texas_bb35"]
+const STARTER_PROFILE_PATH := "user://captain_profile.cfg"
 var world_environment: WorldEnvironment
 var ocean_plane: MeshInstance3D
 var ocean_material: ShaderMaterial
@@ -123,6 +128,7 @@ const MISSION_WAVES := 3
 
 func _ready() -> void:
 	_load_ship_profiles()
+	_load_captain_profile()
 	_build_world()
 	_build_home_port()
 	_build_player()
@@ -831,6 +837,40 @@ func _build_hud() -> void:
 	content_style.content_margin_bottom = 18.0
 	menu_content.add_theme_stylebox_override("normal", content_style)
 	menu_box.add_child(menu_content)
+	var starter_title := Label.new()
+	starter_title.text = "CHOOSE YOUR FIRST WARSHIP"
+	starter_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	starter_title.add_theme_font_size_override("font_size", 20)
+	starter_title.add_theme_color_override("font_color", Color(0.95, 0.75, 0.35))
+	menu_box.add_child(starter_title)
+	var starter_hint := Label.new()
+	starter_hint.text = "SELECT ONE STARTER VESSEL • YOUR CHOICE WILL BE SAVED"
+	starter_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	starter_hint.add_theme_font_size_override("font_size", 12)
+	starter_hint.add_theme_color_override("font_color", Color(0.55, 0.78, 0.86))
+	menu_box.add_child(starter_hint)
+	var starter_cards := HBoxContainer.new()
+	starter_cards.add_theme_constant_override("separation", 12)
+	for starter_id in STARTER_SHIP_IDS:
+		var starter_profile := _get_ship_profile_by_id(starter_id)
+		var starter_button := Button.new()
+		starter_button.text = "%s\n%s\nHULL %s HP\nSPEED %s kn\nGUN %s • TORP %s" % [str(starter_profile.get("name", starter_id)), str(starter_profile.get("vessel_type", "WARSHIP")), str(starter_profile.get("health", "?")), str(starter_profile.get("speed", "?")), str(starter_profile.get("cannon_damage", "?")), str(starter_profile.get("torpedo_damage", "?"))]
+		starter_button.custom_minimum_size = Vector2(0, 132)
+		starter_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		starter_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		starter_button.add_theme_font_size_override("font_size", 14)
+		_style_menu_button(starter_button, false)
+		starter_button.pressed.connect(_select_starter_ship.bind(starter_id))
+		starter_cards.add_child(starter_button)
+		starter_choice_buttons[starter_id] = starter_button
+	menu_box.add_child(starter_cards)
+	starter_confirm_button = Button.new()
+	starter_confirm_button.text = "CONFIRM STARTER SHIP"
+	starter_confirm_button.custom_minimum_size = Vector2(0, 52)
+	starter_confirm_button.disabled = true
+	_style_menu_button(starter_confirm_button, true)
+	starter_confirm_button.pressed.connect(_confirm_starter_ship)
+	menu_box.add_child(starter_confirm_button)
 	home_map_actions = HBoxContainer.new()
 	home_map_actions.add_theme_constant_override("separation", 10)
 	var map_back := Button.new()
@@ -898,7 +938,12 @@ func _build_hud() -> void:
 	menu_footer_label.add_theme_font_size_override("font_size", 12)
 	menu_footer_label.add_theme_color_override("font_color", Color(0.40, 0.66, 0.76))
 	menu_box.add_child(menu_footer_label)
-	_show_menu_page("HOME")
+	var captain_config := ConfigFile.new()
+	var has_saved_starter := captain_config.load(STARTER_PROFILE_PATH) == OK and bool(captain_config.get_value("captain", "starter_selection_complete", false))
+	if has_saved_starter:
+		_show_menu_page("HOME")
+	else:
+		_show_menu_page("STARTER_SELECT")
 
 	# Keep the fixed 16:9 HUD layout proportional on extra-wide and compact phones.
 	_fit_hud_to_viewport(layer)
@@ -926,6 +971,54 @@ func _style_menu_button(button: Button, is_primary: bool) -> void:
 	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
 	button.add_theme_color_override("font_pressed_color", Color(0.65, 0.85, 0.92))
 
+func _get_ship_profile_by_id(ship_id: String) -> Dictionary:
+	for profile_value in ship_catalog:
+		var profile: Dictionary = profile_value
+		if str(profile.get("id", "")) == ship_id:
+			return profile
+	return {}
+
+func _find_ship_index_by_id(ship_id: String) -> int:
+	for index in range(ship_catalog.size()):
+		if str(ship_catalog[index].get("id", "")) == ship_id:
+			return index
+	return -1
+
+func _load_captain_profile() -> void:
+	var config := ConfigFile.new()
+	if config.load(STARTER_PROFILE_PATH) != OK:
+		return
+	var saved_id := str(config.get_value("captain", "starter_ship_id", ""))
+	if not saved_id.is_empty():
+		var saved_index := _find_ship_index_by_id(saved_id)
+		if saved_index >= 0:
+			selected_ship_index = saved_index
+
+func _select_starter_ship(ship_id: String) -> void:
+	if not STARTER_SHIP_IDS.has(ship_id):
+		return
+	starter_choice_id = ship_id
+	var ship_index := _find_ship_index_by_id(ship_id)
+	if ship_index >= 0:
+		_select_ship(ship_index)
+	_show_menu_page("STARTER_SELECT")
+
+func _confirm_starter_ship() -> void:
+	if not STARTER_SHIP_IDS.has(starter_choice_id):
+		return
+	var ship_index := _find_ship_index_by_id(starter_choice_id)
+	if ship_index < 0:
+		return
+	var config := ConfigFile.new()
+	config.set_value("captain", "starter_ship_id", starter_choice_id)
+	config.set_value("captain", "starter_selection_complete", true)
+	var save_error := config.save(STARTER_PROFILE_PATH)
+	if save_error != OK:
+		push_error("Could not save the starter ship selection.")
+		return
+	_select_ship(ship_index)
+	_show_menu_page("HOME")
+
 func _toggle_menu() -> void:
 	if is_instance_valid(menu_panel):
 		menu_panel.visible = not menu_panel.visible
@@ -933,6 +1026,15 @@ func _toggle_menu() -> void:
 
 func _show_menu_page(page: String) -> void:
 	menu_page = page
+	var starter_screen := page == "STARTER_SELECT"
+	if is_instance_valid(menu_content):
+		menu_content.visible = not starter_screen
+	if is_instance_valid(starter_confirm_button):
+		starter_confirm_button.visible = starter_screen
+	for starter_button_id in starter_choice_buttons:
+		var starter_button: Button = starter_choice_buttons[starter_button_id]
+		starter_button.visible = starter_screen
+		_style_menu_button(starter_button, str(starter_button_id) == starter_choice_id)
 	if is_instance_valid(home_map_actions):
 		home_map_actions.visible = page == "HOME"
 	if is_instance_valid(home_era_button):
@@ -950,6 +1052,10 @@ func _show_menu_page(page: String) -> void:
 	if not is_instance_valid(menu_content):
 		return
 	menu_context_button.visible = false
+	if starter_screen:
+		if is_instance_valid(starter_confirm_button):
+			starter_confirm_button.disabled = starter_choice_id.is_empty()
+		return
 	match page:
 		"HOME":
 			var home_profile: Dictionary = ship_catalog[selected_ship_index] if not ship_catalog.is_empty() else {}
