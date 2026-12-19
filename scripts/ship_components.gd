@@ -10,12 +10,13 @@ const YELLOW := Color(0.78, 0.65, 0.28)
 
 static func build(parent: Node3D, role: String, era: String, player_owned: bool) -> StandardMaterial3D:
 	var color := Color(0.16, 0.24, 0.30) if player_owned else Color(0.10, 0.19, 0.22)
-	if role == "hospital_ship":
-		color = Color(0.82, 0.88, 0.90)
 	if era == "WWI":
 		color = Color(0.32, 0.35, 0.33) if player_owned else Color(0.27, 0.30, 0.29)
 	elif era == "MODERN":
 		color = Color(0.19, 0.30, 0.35) if player_owned else Color(0.13, 0.22, 0.27)
+	# Medical identification takes priority over the era camouflage palette.
+	if role == "hospital_ship":
+		color = Color(0.90, 0.93, 0.94)
 	var hull_mat := _mat(color, 0.62, 0.42)
 	var size := _dimensions(role)
 	_hull(parent, size, hull_mat, era)
