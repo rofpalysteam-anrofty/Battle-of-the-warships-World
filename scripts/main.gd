@@ -52,6 +52,7 @@ var mission_era := "WWII"
 var mission_total := 0
 var mission_destroyed := 0
 var mission_wave := 1
+var mission_generation := 0
 const MISSION_WAVES := 3
 
 func _ready() -> void:
@@ -139,6 +140,7 @@ func _build_enemies() -> void:
 	_start_mission("WWII")
 
 func _start_mission(era: String) -> void:
+	mission_generation += 1
 	mission_era = era
 	battle_over = false
 	locked_target = null
@@ -565,10 +567,11 @@ func _on_enemy_destroyed(enemy: Node3D) -> void:
 		status_label.text = "TARGET DESTROYED • %d REMAINING • WAVE %d/%d" % [enemies.size(), mission_wave, MISSION_WAVES]
 
 func _advance_mission_wave() -> void:
+	var wave_generation := mission_generation
 	battle_over = true
 	status_label.text = "WAVE %d CLEARED • NEXT ENEMY FLEET INCOMING" % mission_wave
 	await get_tree().create_timer(1.8).timeout
-	if mission_destroyed >= mission_total:
+	if wave_generation != mission_generation or mission_destroyed >= mission_total:
 		return
 	mission_wave += 1
 	var candidates: Array = []
