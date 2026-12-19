@@ -78,6 +78,7 @@ def main() -> None:
         "medical support toggle": "func _toggle_medical_support()" in main_source and "medical_support.configure(player, player_max_health)" in main_source,
         "civilian vessels excluded from hostile waves": "bool(profile.get(\"combat_capable\", true))" in main_source,
         "ship selection": "func _select_ship(index: int)" in main_source,
+        "mobile camera zoom controls": '"ZOOM +"' in main_source and '"ZOOM -"' in main_source and "func _adjust_camera_zoom(amount: float)" in main_source and "func _reset_camera_view()" in main_source,
         "class selection": "func _select_ship_class(class_id: String)" in main_source,
         "ship model rebuild": "func _rebuild_model()" in ship_source,
         "modular procedural shipyard": "ShipComponents.build(self, ship_type, ship_class, is_player, ship_name)" in ship_source and "static func build(parent: Node3D" in components_source and "static func _johnston_dd557(parent: Node3D)" in components_source,
