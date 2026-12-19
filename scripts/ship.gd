@@ -119,4 +119,9 @@ func take_damage(amount: float) -> void:
 	if health <= 0.0:
 		_destroyed = true
 		destroyed.emit(self)
-		queue_free()
+		var sink_tween := create_tween()
+		sink_tween.set_parallel(true)
+		sink_tween.tween_property(self, "position:y", -5.0, 2.5)
+		sink_tween.tween_property(self, "rotation:z", 0.35, 2.5)
+		sink_tween.set_parallel(false)
+		sink_tween.tween_callback(queue_free)
