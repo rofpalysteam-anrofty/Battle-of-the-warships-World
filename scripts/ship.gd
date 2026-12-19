@@ -12,6 +12,9 @@ var ship_class := "WWII"
 var ship_type := "battleship"
 var _destroyed := false
 var is_submerged := false
+var _hull_material: StandardMaterial3D
+var _damage_smoke: GPUParticles3D
+var _damage_fx_added := false
 
 func _ready() -> void:
 	_build_model()
@@ -45,6 +48,7 @@ func _build_model() -> void:
 	hull_mat.metallic = 0.55
 	hull_mat.roughness = 0.48
 	hull.material_override = hull_mat
+	_hull_material = hull_mat
 	add_child(hull)
 
 	_add_box(Vector3(3.0, 1.6, 4.0), Vector3(0, 1.3, 1.5), Color(0.42, 0.45, 0.43))
@@ -165,6 +169,7 @@ func take_damage(amount: float) -> void:
 	if _destroyed:
 		return
 	health = maxf(0.0, health - amount)
+	_update_damage_appearance()
 	if health <= 0.0:
 		_destroyed = true
 		destroyed.emit(self)
@@ -174,3 +179,34 @@ func take_damage(amount: float) -> void:
 		sink_tween.tween_property(self, "rotation:z", 0.35, 2.5)
 		sink_tween.set_parallel(false)
 		sink_tween.tween_callback(queue_free)
+
+func _update_damage_appearance() -> void:
+	var hull_ratio := clampf(health / 100.0, 0.0, 1.0)
+	if is_instance_valid(_hull_material):
+		var clean_color := Color(0.16, 0.24, 0.30) if is_player else Color(0.10, 0.19, 0.22)
+		var scorched_color := Color(0.12, 0.10, 0.09)
+		_hull_material.albedo_color = scorched_color.lerp(clean_color, hull_ratio)
+		_hull_material.roughness = lerpf(0.9, 0.48, hull_ratio)
+	if hull_ratio <= 0.55 and not _damage_fx_added:
+		_damage_fx_added = true
+		_damage_smoke = GPUParticles3D.new()
+		_damage_smoke.name = "DamageSmoke"
+		_damage_smoke.position = Vector3(0.0, 3.4, -1.0)
+		_damage_smoke.amount = 28
+		_damage_smoke.lifetime = 2.4
+		_damage_smoke.emitting = true
+		var smoke_material := ParticleProcessMaterial.new()
+		smoke_material.direction = Vector3(0.0, 1.0, 0.0)
+		smoke_material.spread = 24.0
+		smoke_material.initial_velocity_min = 0.8
+		smoke_material.initial_velocity_max = 2.8
+		smoke_material.gravity = Vector3(0.0, 1.2, 0.0)
+		smoke_material.scale_min = 0.25
+		smoke_material.scale_max = 0.75
+		smoke_material.color = Color(0.18, 0.19, 0.20, 0.65)
+		_damage_smoke.process_material = smoke_material
+		var smoke_mesh := SphereMesh.new()
+		smoke_mesh.radius = 0.42
+		smoke_mesh.height = 0.84
+		_damage_smoke.draw_pass_1 = smoke_mesh
+		add_child(_damage_smoke)
