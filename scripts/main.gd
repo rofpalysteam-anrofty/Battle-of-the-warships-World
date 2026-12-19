@@ -14,6 +14,8 @@ var move_vector := Vector2.ZERO
 var fire_cooldown := 0.0
 var score := 0
 var ocean_time := 0.0
+var enemy_fire_timers: Dictionary = {}
+var battle_over := false
 
 func _ready() -> void:
 	_build_world()
@@ -27,6 +29,7 @@ func _process(delta: float) -> void:
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	_update_player(delta)
 	_update_camera(delta)
+	_update_enemy_ai(delta)
 	for shell in shells.duplicate():
 		if is_instance_valid(shell):
 			shell.tick(delta)
@@ -91,9 +94,10 @@ func _build_enemies() -> void:
 		enemy.position = Vector3(-34.0 + i * 23.0, 0, -62.0 - (i % 2) * 24.0)
 		enemy.rotation.y = PI
 		enemy.health = 100.0
-		enemy.destroyed.connect(_on_enemy_destroyed.bind(enemy))
+		enemy.destroyed.connect(_on_enemy_destroyed)
 		add_child(enemy)
 		enemies.append(enemy)
+		enemy_fire_timers[enemy.get_instance_id()] = 1.5 + float(i) * 0.7
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -162,6 +166,9 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(player.global_position + Vector3(0, 1.5, 0), Vector3.UP)
 
 func fire_cannon() -> void:
+	if battle_over and player.health <= 0.0:
+		get_tree().reload_current_scene()
+		return
 	if fire_cooldown > 0.0:
 		return
 	fire_cooldown = 1.0
@@ -173,17 +180,48 @@ func fire_cannon() -> void:
 	add_child(shell)
 	shells.append(shell)
 
+func _update_enemy_ai(delta: float) -> void:
+	if battle_over:
+		return
+	for enemy in enemies.duplicate():
+		if not is_instance_valid(enemy):
+			continue
+		var key := enemy.get_instance_id()
+		enemy_fire_timers[key] = float(enemy_fire_timers.get(key, 2.0)) - delta
+		var to_player: Vector3 = player.global_position - enemy.global_position
+		if to_player.length() < 115.0 and float(enemy_fire_timers[key]) <= 0.0:
+			enemy_fire_timers[key] = 3.2 + randf() * 1.8
+			var shell := ShellScript.new()
+			shell.position = enemy.global_position + to_player.normalized() * 7.0 + Vector3.UP * 2.0
+			shell.direction = to_player.normalized()
+			shell.fired_by_player = false
+			shell.hit.connect(_on_shell_hit)
+			add_child(shell)
+			shells.append(shell)
+
 func _on_shell_hit(target: Node3D) -> void:
-	if target in enemies and is_instance_valid(target):
+	if not is_instance_valid(target):
+		return
+	if target == player:
+		player.take_damage(12.0)
+		if player.health <= 0.0:
+			battle_over = true
+			status_label.text = "SHIP LOST  •  TAP FIRE TO RESTART"
+	elif target in enemies:
 		target.take_damage(35.0)
 		if target.health <= 0.0:
 			score += 100
 
 func _on_enemy_destroyed(enemy: Node3D) -> void:
 	enemies.erase(enemy)
-	status_label.text = "TARGET DESTROYED  •  %d REMAINING" % enemies.size()
+	enemy_fire_timers.erase(enemy.get_instance_id())
+	if enemies.is_empty():
+		battle_over = true
+		status_label.text = "VICTORY  •  ALL HOSTILES DESTROYED"
+	else:
+		status_label.text = "TARGET DESTROYED  •  %d REMAINING" % enemies.size()
 
 func _update_hud() -> void:
 	if is_instance_valid(player):
-		hud.text = "DESTINY  |  HULL %d%%  |  SCORE %04d" % [int(player.health), score]
+		hud.text = "DESTINY  |  HULL %d%%  |  HOSTILES %d  |  SCORE %04d" % [int(player.health), enemies.size(), score]
 		fire_button.disabled = fire_cooldown > 0.0
