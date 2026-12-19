@@ -67,6 +67,7 @@ var menu_panel: PanelContainer
 var menu_backdrop: ColorRect
 var menu_content: Label
 var menu_context_button: Button
+var menu_ship_actions: HBoxContainer
 var menu_page := "HOME"
 var world_environment: WorldEnvironment
 var ocean_plane: MeshInstance3D
@@ -723,11 +724,21 @@ func _build_hud() -> void:
 		page_tabs.add_child(tab)
 	menu_content = Label.new()
 	menu_content.custom_minimum_size = Vector2(980, 310)
-	menu_content.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_content.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	menu_content.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	menu_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	menu_content.add_theme_font_size_override("font_size", 22)
+	menu_content.add_theme_font_size_override("font_size", 20)
 	menu_content.add_theme_color_override("font_color", Color(0.78, 0.91, 1.0))
+	var content_style := StyleBoxFlat.new()
+	content_style.bg_color = Color(0.025, 0.075, 0.115, 0.92)
+	content_style.border_color = Color(0.08, 0.38, 0.53, 0.85)
+	content_style.set_border_width_all(1)
+	content_style.set_corner_radius_all(8)
+	content_style.content_margin_left = 24.0
+	content_style.content_margin_right = 24.0
+	content_style.content_margin_top = 18.0
+	content_style.content_margin_bottom = 18.0
+	menu_content.add_theme_stylebox_override("normal", content_style)
 	menu_box.add_child(menu_content)
 	menu_context_button = Button.new()
 	menu_context_button.custom_minimum_size = Vector2(0, 64)
@@ -735,8 +746,9 @@ func _build_hud() -> void:
 	menu_context_button.visible = false
 	menu_context_button.pressed.connect(_on_menu_context_pressed)
 	menu_box.add_child(menu_context_button)
-	var menu_actions := HBoxContainer.new()
-	menu_box.add_child(menu_actions)
+	menu_ship_actions = HBoxContainer.new()
+	menu_ship_actions.visible = false
+	menu_box.add_child(menu_ship_actions)
 	var previous_ship := Button.new()
 	previous_ship.text = "◀ PREVIOUS SHIP"
 	previous_ship.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -746,7 +758,7 @@ func _build_hud() -> void:
 	next_ship.text = "NEXT SHIP ▶"
 	next_ship.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_ship.pressed.connect(func() -> void: _select_ship(selected_ship_index + 1); _show_menu_page("FLEET"))
-	menu_actions.add_child(next_ship)
+	menu_ship_actions.add_child(next_ship)
 	var close_menu := Button.new()
 	close_menu.text = "RESUME BATTLE"
 	close_menu.custom_minimum_size = Vector2(0, 48)
@@ -765,6 +777,8 @@ func _toggle_menu() -> void:
 
 func _show_menu_page(page: String) -> void:
 	menu_page = page
+	if is_instance_valid(menu_ship_actions):
+		menu_ship_actions.visible = page == "FLEET"
 	if not is_instance_valid(menu_content):
 		return
 	menu_context_button.visible = false
@@ -779,7 +793,7 @@ func _show_menu_page(page: String) -> void:
 			var ship_health: String = str(home_profile.get("health", "?"))
 			var ship_speed_value: String = str(home_profile.get("speed", "?"))
 			var combat_state: String = "COMBAT READY" if bool(home_profile.get("combat_capable", true)) else "MEDICAL / NON-COMBAT"
-			menu_content.text = "NAVAL COMMAND CENTER   /   HOME\n\nFLEET STATUS: READY FOR ORDERS\n\nCURRENT FLAGSHIP\n%s\n%s  •  %s  •  %s\n%s\nHULL %s HP     SPEED %s\n\nNEXT OPERATION\n%s\n%.0f × %.0f KM   •   %s\n%s\n\nChoose START BATTLE to deploy, or open FLEET to change your ship." % [ship_name, ship_era, ship_country, ship_role, combat_state, ship_health, ship_speed_value, map_preview["name"], map_preview["size_km"], map_preview["size_km"], map_preview["weather"], map_preview["history"]]
+			menu_content.text = "COMMAND STATUS     •     FLEET READY\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nYOUR FLAGSHIP\n%s\n%s   /   %s   /   %s\n%s\nHULL STRENGTH     %s HP       TOP SPEED     %s kn\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nNEXT DEPLOYMENT\n%s\nAREA     %.0f × %.0f KM\nCONDITIONS     %s\nHISTORICAL THEATRE     %s\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nFLEET DATABASE     35 SHIPS  •  WWI / WWII / MODERN\nBATTLE AREAS     7 ROTATING THEATRES  •  3 WAVES PER MISSION\n\nSelect START BATTLE to deploy into the next operation." % [ship_name, ship_era, ship_country, ship_role, combat_state, ship_health, ship_speed_value, map_preview["name"], map_preview["size_km"], map_preview["size_km"], map_preview["weather"], map_preview["history"]]
 			menu_context_button.text = "▶   START BATTLE"
 			menu_context_button.visible = true
 		"FLEET":
