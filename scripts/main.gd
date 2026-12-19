@@ -81,6 +81,8 @@ var ship_speed := 0.0
 var rudder_angle := 0.0
 var ammo_type := "HE"
 var ammo_button: Button
+var repair_button: Button
+var repair_cooldown := 0.0
 var camera_touch_last := Vector2.ZERO
 const MISSION_WAVES := 3
 
@@ -136,6 +138,7 @@ func _process(delta: float) -> void:
 	missile_cooldown = maxf(0.0, missile_cooldown - delta)
 	radar_cooldown = maxf(0.0, radar_cooldown - delta)
 	ciws_cooldown = maxf(0.0, ciws_cooldown - delta)
+	repair_cooldown = maxf(0.0, repair_cooldown - delta)
 	_update_player(delta)
 	_update_camera(delta)
 	_update_enemy_ai(delta)
@@ -255,6 +258,7 @@ func _start_mission(era: String) -> void:
 		player.rotation = Vector3.ZERO
 	fire_cooldown = 0.0
 	throttle_level = 0.0
+	repair_cooldown = 0.0
 	ship_speed = 0.0
 	rudder_angle = 0.0
 	torpedo_cooldown = 0.0
@@ -514,6 +518,14 @@ func _build_hud() -> void:
 	ammo_button.pressed.connect(_toggle_ammo_type)
 	layer.add_child(ammo_button)
 
+	repair_button = Button.new()
+	repair_button.text = "DAMAGE CONTROL"
+	repair_button.position = Vector2(820, 410)
+	repair_button.size = Vector2(190, 55)
+	repair_button.add_theme_font_size_override("font_size", 17)
+	repair_button.pressed.connect(_activate_damage_control)
+	layer.add_child(repair_button)
+
 	var menu_button := Button.new()
 	menu_button.text = "☰ MENU"
 	menu_button.position = Vector2(24, 315)
@@ -694,7 +706,7 @@ func _update_player(delta: float) -> void:
 	if input_dir == Vector2.ZERO:
 		input_dir = move_vector
 	# Throttle has stepped engine orders; speed changes gradually to preserve ship inertia.
-	var target_speed := throttle_level * player.move_speed
+	var target_speed: float = throttle_level * player.move_speed
 	ship_speed = move_toward(ship_speed, target_speed, player.move_speed * (0.30 if throttle_level < 0.0 else 0.18) * delta)
 	var rudder_input := input_dir.x
 	if absf(rudder_input) > 0.08:
@@ -746,6 +758,16 @@ func _toggle_ammo_type() -> void:
 	ammo_button.text = "AMMO: " + ammo_type
 	status_label.text = "ARMOUR PIERCING SELECTED" if ammo_type == "AP" else "HIGH EXPLOSIVE SELECTED"
 
+func _activate_damage_control() -> void:
+	if battle_over or repair_cooldown > 0.0 or not selected_ship_combat_capable:
+		return
+	if player.health >= player.max_health - 0.1:
+		status_label.text = "DAMAGE CONTROL • HULL ALREADY FULL"
+		return
+	var restored := player.repair(player.max_health * 0.28)
+	repair_cooldown = 38.0
+	status_label.text = "DAMAGE CONTROL • RESTORED %d HULL" % roundi(restored)
+
 func fire_cannon() -> void:
 	if not selected_ship_combat_capable:
 		status_label.text = "NON-COMBAT VESSEL • WEAPONS UNAVAILABLE"
@@ -766,7 +788,7 @@ func fire_cannon() -> void:
 	shell.position = player.global_position + aim_direction * 7.0 + Vector3.UP * 2.0
 	shell.direction = aim_direction
 	shell.fired_by_player = true
-	shell.hit.connect(_on_shell_hit)
+	shell.hit.connect(_on_shell_hit.bind(ammo_type))
 	add_child(shell)
 	shells.append(shell)
 	var recoil := create_tween()
@@ -876,7 +898,7 @@ func _update_enemy_ai(delta: float) -> void:
 				add_child(aircraft)
 				shells.append(aircraft)
 
-func _on_shell_hit(target: Node3D) -> void:
+func _on_shell_hit(target: Node3D, fired_ammo: String = "HE") -> void:
 	if not is_instance_valid(target):
 		return
 	_spawn_explosion(target.global_position + Vector3.UP * 1.2, Color(1.0, 0.42, 0.08))
@@ -888,7 +910,7 @@ func _on_shell_hit(target: Node3D) -> void:
 			status_label.text = "SHIP LOST  •  TAP FIRE TO RESTART"
 	elif target in enemies:
 		var damage_multiplier := 1.0
-		if ammo_type == "AP":
+		if fired_ammo == "AP":
 			damage_multiplier = 1.35 if target.ship_type in ["battleship", "battlecruiser", "dreadnought"] else 0.85
 		else:
 			damage_multiplier = 1.15 if target.ship_type in ["destroyer", "frigate", "corvette", "patrol_boat"] else 1.0
@@ -961,6 +983,8 @@ func _update_hud() -> void:
 		hud.text = "%s | HULL %d%% | %s W%d/%d | %d/%d | SCORE %04d" % [player.ship_name, int(player.health), mission_era, mission_wave, MISSION_WAVES, mission_destroyed, mission_total, score]
 		throttle_label.text = "ENGINE: " + _throttle_name() + "\nSPEED: %d kn" % roundi(absf(ship_speed) * 1.94)
 		ammo_button.disabled = battle_over or not selected_ship_combat_capable
+		repair_button.disabled = battle_over or repair_cooldown > 0.0 or not selected_ship_combat_capable
+		repair_button.text = "REPAIR %ds" % int(ceil(repair_cooldown)) if repair_cooldown > 0.0 else "DAMAGE CONTROL"
 		fire_button.disabled = fire_cooldown > 0.0 or battle_over or not selected_ship_combat_capable
 		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over or not selected_ship_combat_capable
 		airstrike_button.disabled = airstrike_cooldown > 0.0 or battle_over or not selected_ship_combat_capable or not _selected_ship_can_launch_aircraft()
