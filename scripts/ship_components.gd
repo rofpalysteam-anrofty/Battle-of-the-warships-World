@@ -52,9 +52,12 @@ static func _hull(parent: Node3D, s: Vector3, mat: Material, era: String) -> voi
 	for station in range(stations):
 		var t := float(station) / float(stations - 1)
 		var z := lerpf(-s.z * 0.5, s.z * 0.5, t)
-		var taper := sin(PI * t)
-		var beam := lerpf(0.10, 1.0, pow(maxf(0.0, taper), 0.48))
-		var depth := lerpf(0.10, 1.0, pow(maxf(0.0, taper), 0.35))
+		# A pointed bow and fuller transom stern create a more ship-like waterline.
+		var bow_profile := clampf(t / 0.22, 0.14, 1.0)
+		var stern_profile := lerpf(1.0, 0.78, clampf((t - 0.82) / 0.18, 0.0, 1.0))
+		var midship_fullness := lerpf(0.72, 1.0, pow(maxf(0.0, sin(PI * t)), 0.35))
+		var beam := bow_profile * stern_profile * midship_fullness
+		var depth := lerpf(0.62, 1.0, pow(maxf(0.0, sin(PI * t)), 0.45))
 		for side in range(sides):
 			var angle := TAU * float(side) / float(sides)
 			var x := sin(angle) * s.x * 0.5 * beam
@@ -89,6 +92,9 @@ static func _hull(parent: Node3D, s: Vector3, mat: Material, era: String) -> voi
 
 static func _deck(parent: Node3D, s: Vector3, era: String) -> void:
 	_box(parent, Vector3(s.x * 0.68, 0.10, s.z * 0.62), Vector3(0, 1.0, 0), _mat(_deck_color(era), 0.18, 0.78))
+	# Raised fore and aft deck sections break up the long flat silhouette.
+	_box(parent, Vector3(s.x * 0.58, 0.10, s.z * 0.16), Vector3(0, 1.10, -s.z * 0.34), _mat(_deck_color(era), 0.22, 0.72))
+	_box(parent, Vector3(s.x * 0.46, 0.12, s.z * 0.10), Vector3(0, 1.12, s.z * 0.34), _mat(DECK, 0.22, 0.74))
 	for side in [-1.0, 1.0]:
 		_box(parent, Vector3(0.12, 0.16, s.z * 0.72), Vector3(side * s.x * 0.43, 1.02, 0), _mat(LIGHT))
 		for index in range(5):
