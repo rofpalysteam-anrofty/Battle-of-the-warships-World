@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILE_FILE = ROOT / "data" / "ship_profiles.json"
 MAIN_FILE = ROOT / "scripts" / "main.gd"
 SHIP_FILE = ROOT / "scripts" / "ship.gd"
+AIRCRAFT_FILE = ROOT / "scripts" / "aircraft.gd"
 SHADER_FILE = ROOT / "shaders" / "ocean.gdshader"
 
 
@@ -46,6 +47,7 @@ def main() -> None:
     main_source = MAIN_FILE.read_text(encoding="utf-8")
     ship_source = SHIP_FILE.read_text(encoding="utf-8")
     shader_source = SHADER_FILE.read_text(encoding="utf-8")
+    aircraft_source = AIRCRAFT_FILE.read_text(encoding="utf-8")
     checks = {
         "profile loader": "_load_ship_profiles()" in main_source,
         "ship selection": "func _select_ship(index: int)" in main_source,
@@ -54,6 +56,8 @@ def main() -> None:
         "ocean shader": "shader_type spatial;" in shader_source,
         "ship role silhouettes": "func _build_type_details()" in ship_source,
         "enemy fleet profiles": "var profile: Dictionary = ship_catalog[enemy_indices[i]]" in main_source,
+        "carrier airstrike": "func launch_airstrike()" in main_source and "strike_hit.emit(target)" in aircraft_source,
+        "submarine dive": "func set_submerged(active: bool)" in ship_source and "func toggle_submarine_dive()" in main_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
