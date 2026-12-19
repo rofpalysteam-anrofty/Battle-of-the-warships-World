@@ -112,7 +112,7 @@ func _input(event: InputEvent) -> void:
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera_zoom = minf(38.0, camera_zoom + 1.8)
 	elif event is InputEventMouseMotion and camera_drag_active:
-		camera_yaw_offset = clampf(camera_yaw_offset - event.relative.x * 0.004, -1.25, 1.25)
+		camera_yaw_offset = clampf(camera_yaw_offset - event.relative.x * 0.006, -PI * 0.5, PI * 0.5)
 		camera_pitch_offset = clampf(camera_pitch_offset + event.relative.y * 0.0025, -0.12, 0.38)
 	elif event is InputEventMagnifyGesture:
 		camera_zoom = clampf(camera_zoom / event.factor, 10.0, 38.0)
@@ -125,14 +125,14 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == camera_drag_touch_id:
 		var drag_delta: Vector2 = event.position - camera_touch_last
 		camera_touch_last = event.position
-		camera_yaw_offset = clampf(camera_yaw_offset - drag_delta.x * 0.004, -1.25, 1.25)
+		camera_yaw_offset = clampf(camera_yaw_offset - drag_delta.x * 0.006, -PI * 0.5, PI * 0.5)
 		camera_pitch_offset = clampf(camera_pitch_offset + drag_delta.y * 0.0025, -0.12, 0.38)
 
 func _is_camera_drag_area(screen_position: Vector2) -> bool:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var normalized := Vector2(screen_position.x / maxf(1.0, viewport_size.x), screen_position.y / maxf(1.0, viewport_size.y))
 	# Reserve screen edges for the helm and combat buttons; the central sea is the camera surface.
-	return normalized.x > 0.27 and normalized.x < 0.79 and normalized.y > 0.20 and normalized.y < 0.88
+	return normalized.x > 0.20 and normalized.x < 0.82 and normalized.y > 0.18 and normalized.y < 0.90
 
 func _process(delta: float) -> void:
 	ocean_time += delta
