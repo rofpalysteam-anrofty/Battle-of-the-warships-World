@@ -702,30 +702,6 @@ func _build_hud() -> void:
 	helm_label.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
 	layer.add_child(helm_label)
 
-	var zoom_in := Button.new()
-	zoom_in.text = "+ ZOOM"
-	zoom_in.position = Vector2(230, 500)
-	zoom_in.size = Vector2(110, 48)
-	zoom_in.pressed.connect(func() -> void: camera_zoom = maxf(10.0, camera_zoom - 2.5))
-	layer.add_child(zoom_in)
-	var zoom_out := Button.new()
-	zoom_out.text = "− ZOOM"
-	zoom_out.position = Vector2(230, 555)
-	zoom_out.size = Vector2(110, 48)
-	zoom_out.pressed.connect(func() -> void: camera_zoom = minf(38.0, camera_zoom + 2.5))
-	layer.add_child(zoom_out)
-
-	var camera_reset := Button.new()
-	camera_reset.text = "CAM RESET"
-	camera_reset.position = Vector2(230, 610)
-	camera_reset.size = Vector2(110, 42)
-	camera_reset.pressed.connect(func() -> void:
-		camera_yaw_offset = 0.0
-		camera_pitch_offset = 0.0
-		camera_zoom = 21.0
-	)
-	layer.add_child(camera_reset)
-
 	var throttle_up := Button.new()
 	throttle_up.text = "ENGINE +"
 	throttle_up.position = Vector2(360, 570)
