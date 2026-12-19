@@ -3,18 +3,370 @@
     "speed": 10,
     "cannon_damage": 42,
     "torpedo_damage": 48,
-    "description": "Kapal era Perang Dunia I: lambat, lambung kuat, meriam berat."
+    "description": "Kapal era Perang Dunia I."
   },
   "WWII": {
     "speed": 13,
     "cannon_damage": 35,
     "torpedo_damage": 55,
-    "description": "Kapal era Perang Dunia II: seimbang untuk meriam dan torpedo."
+    "description": "Kapal era Perang Dunia II."
   },
   "MODERN": {
     "speed": 17,
     "cannon_damage": 30,
     "torpedo_damage": 65,
-    "description": "Kapal modern: cepat dan unggul dalam serangan torpedo."
-  }
+    "description": "Kapal modern."
+  },
+  "ships": [
+    {
+      "id": "hms_dreadnought",
+      "name": "HMS Dreadnought",
+      "era": "WWI",
+      "role": "dreadnought",
+      "speed": 10,
+      "cannon_damage": 43,
+      "torpedo_damage": 42,
+      "health": 135
+    },
+    {
+      "id": "hms_iron_duke",
+      "name": "Iron Duke-class",
+      "era": "WWI",
+      "role": "battleship",
+      "speed": 9,
+      "cannon_damage": 44,
+      "torpedo_damage": 40,
+      "health": 140
+    },
+    {
+      "id": "hms_queen_elizabeth",
+      "name": "Queen Elizabeth-class",
+      "era": "WWI",
+      "role": "battleship",
+      "speed": 11,
+      "cannon_damage": 46,
+      "torpedo_damage": 42,
+      "health": 145
+    },
+    {
+      "id": "hms_renown",
+      "name": "Renown-class",
+      "era": "WWI",
+      "role": "battlecruiser",
+      "speed": 15,
+      "cannon_damage": 39,
+      "torpedo_damage": 44,
+      "health": 115
+    },
+    {
+      "id": "hms_courageous",
+      "name": "Courageous-class",
+      "era": "WWI",
+      "role": "battlecruiser",
+      "speed": 16,
+      "cannon_damage": 35,
+      "torpedo_damage": 45,
+      "health": 105
+    },
+    {
+      "id": "u_boat_type_vii",
+      "name": "Type VII U-boat",
+      "era": "WWII",
+      "role": "submarine",
+      "speed": 14,
+      "cannon_damage": 18,
+      "torpedo_damage": 72,
+      "health": 75
+    },
+    {
+      "id": "fletcher_destroyer",
+      "name": "Fletcher-class",
+      "era": "WWII",
+      "role": "destroyer",
+      "speed": 18,
+      "cannon_damage": 28,
+      "torpedo_damage": 62,
+      "health": 90
+    },
+    {
+      "id": "gato_submarine",
+      "name": "Gato-class",
+      "era": "WWII",
+      "role": "submarine",
+      "speed": 15,
+      "cannon_damage": 20,
+      "torpedo_damage": 76,
+      "health": 80
+    },
+    {
+      "id": "essex_carrier",
+      "name": "Essex-class",
+      "era": "WWII",
+      "role": "aircraft_carrier",
+      "speed": 12,
+      "cannon_damage": 22,
+      "torpedo_damage": 50,
+      "health": 160
+    },
+    {
+      "id": "iowa_battleship",
+      "name": "Iowa-class",
+      "era": "WWII",
+      "role": "battleship",
+      "speed": 16,
+      "cannon_damage": 48,
+      "torpedo_damage": 52,
+      "health": 155
+    },
+    {
+      "id": "yamato_battleship",
+      "name": "Yamato-class",
+      "era": "WWII",
+      "role": "battleship",
+      "speed": 12,
+      "cannon_damage": 55,
+      "torpedo_damage": 48,
+      "health": 175
+    },
+    {
+      "id": "bismarck_battleship",
+      "name": "Bismarck-class",
+      "era": "WWII",
+      "role": "battleship",
+      "speed": 14,
+      "cannon_damage": 49,
+      "torpedo_damage": 48,
+      "health": 160
+    },
+    {
+      "id": "king_george_v",
+      "name": "King George V-class",
+      "era": "WWII",
+      "role": "battleship",
+      "speed": 14,
+      "cannon_damage": 45,
+      "torpedo_damage": 46,
+      "health": 150
+    },
+    {
+      "id": "town_cruiser",
+      "name": "Town-class cruiser",
+      "era": "WWII",
+      "role": "cruiser",
+      "speed": 17,
+      "cannon_damage": 35,
+      "torpedo_damage": 48,
+      "health": 115
+    },
+    {
+      "id": "mogami_cruiser",
+      "name": "Mogami-class",
+      "era": "WWII",
+      "role": "cruiser",
+      "speed": 18,
+      "cannon_damage": 37,
+      "torpedo_damage": 50,
+      "health": 112
+    },
+    {
+      "id": "tribal_destroyer",
+      "name": "Tribal-class",
+      "era": "WWII",
+      "role": "destroyer",
+      "speed": 19,
+      "cannon_damage": 29,
+      "torpedo_damage": 58,
+      "health": 92
+    },
+    {
+      "id": "akizuki_destroyer",
+      "name": "Akizuki-class",
+      "era": "WWII",
+      "role": "destroyer",
+      "speed": 20,
+      "cannon_damage": 27,
+      "torpedo_damage": 60,
+      "health": 88
+    },
+    {
+      "id": "john_c_butler",
+      "name": "John C. Butler-class",
+      "era": "WWII",
+      "role": "destroyer",
+      "speed": 18,
+      "cannon_damage": 26,
+      "torpedo_damage": 62,
+      "health": 90
+    },
+    {
+      "id": "independence_carrier",
+      "name": "Independence-class",
+      "era": "WWII",
+      "role": "aircraft_carrier",
+      "speed": 16,
+      "cannon_damage": 24,
+      "torpedo_damage": 54,
+      "health": 125
+    },
+    {
+      "id": "fletcher_variant",
+      "name": "Fletcher escort",
+      "era": "WWII",
+      "role": "destroyer",
+      "speed": 19,
+      "cannon_damage": 28,
+      "torpedo_damage": 61,
+      "health": 90
+    },
+    {
+      "id": "ticonderoga",
+      "name": "Ticonderoga-class",
+      "era": "MODERN",
+      "role": "missile_destroyer",
+      "speed": 23,
+      "cannon_damage": 32,
+      "torpedo_damage": 82,
+      "health": 115
+    },
+    {
+      "id": "arleigh_burke",
+      "name": "Arleigh Burke-class",
+      "era": "MODERN",
+      "role": "missile_destroyer",
+      "speed": 25,
+      "cannon_damage": 30,
+      "torpedo_damage": 86,
+      "health": 110
+    },
+    {
+      "id": "type_45",
+      "name": "Type 45 Daring-class",
+      "era": "MODERN",
+      "role": "destroyer",
+      "speed": 26,
+      "cannon_damage": 27,
+      "torpedo_damage": 78,
+      "health": 105
+    },
+    {
+      "id": "freedom_lcs",
+      "name": "Freedom-class LCS",
+      "era": "MODERN",
+      "role": "corvette",
+      "speed": 29,
+      "cannon_damage": 22,
+      "torpedo_damage": 68,
+      "health": 82
+    },
+    {
+      "id": "independence_lcs",
+      "name": "Independence-class LCS",
+      "era": "MODERN",
+      "role": "corvette",
+      "speed": 30,
+      "cannon_damage": 21,
+      "torpedo_damage": 70,
+      "health": 80
+    },
+    {
+      "id": "admiral_gorshkov",
+      "name": "Admiral Gorshkov-class",
+      "era": "MODERN",
+      "role": "frigate",
+      "speed": 24,
+      "cannon_damage": 26,
+      "torpedo_damage": 76,
+      "health": 100
+    },
+    {
+      "id": "constellation_frigate",
+      "name": "Constellation-class",
+      "era": "MODERN",
+      "role": "frigate",
+      "speed": 25,
+      "cannon_damage": 27,
+      "torpedo_damage": 78,
+      "health": 105
+    },
+    {
+      "id": "kilo_submarine",
+      "name": "Kilo-class submarine",
+      "era": "MODERN",
+      "role": "submarine",
+      "speed": 18,
+      "cannon_damage": 18,
+      "torpedo_damage": 90,
+      "health": 95
+    },
+    {
+      "id": "virginia_submarine",
+      "name": "Virginia-class submarine",
+      "era": "MODERN",
+      "role": "submarine",
+      "speed": 23,
+      "cannon_damage": 20,
+      "torpedo_damage": 96,
+      "health": 105
+    },
+    {
+      "id": "queen_elizabeth_carrier",
+      "name": "Queen Elizabeth-class carrier",
+      "era": "MODERN",
+      "role": "aircraft_carrier",
+      "speed": 20,
+      "cannon_damage": 24,
+      "torpedo_damage": 72,
+      "health": 170
+    },
+    {
+      "id": "juan_carlos_carrier",
+      "name": "Juan Carlos I",
+      "era": "MODERN",
+      "role": "amphibious_assault",
+      "speed": 21,
+      "cannon_damage": 23,
+      "torpedo_damage": 68,
+      "health": 155
+    },
+    {
+      "id": "hyuga_helicopter",
+      "name": "Hyuga-class",
+      "era": "MODERN",
+      "role": "amphibious_assault",
+      "speed": 22,
+      "cannon_damage": 24,
+      "torpedo_damage": 70,
+      "health": 140
+    },
+    {
+      "id": "visby_corvette",
+      "name": "Visby-class",
+      "era": "MODERN",
+      "role": "corvette",
+      "speed": 32,
+      "cannon_damage": 22,
+      "torpedo_damage": 74,
+      "health": 78
+    },
+    {
+      "id": "sigma_frigate",
+      "name": "SIGMA-class",
+      "era": "MODERN",
+      "role": "frigate",
+      "speed": 25,
+      "cannon_damage": 25,
+      "torpedo_damage": 76,
+      "health": 98
+    },
+    {
+      "id": "hamilton_cutter",
+      "name": "Hamilton-class cutter",
+      "era": "MODERN",
+      "role": "patrol_boat",
+      "speed": 27,
+      "cannon_damage": 18,
+      "torpedo_damage": 58,
+      "health": 85
+    }
+  ]
 }
