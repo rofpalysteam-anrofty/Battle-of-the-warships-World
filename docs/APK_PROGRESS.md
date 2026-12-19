@@ -1,6 +1,6 @@
 # Android APK readiness tracker
 
-**Current estimate: 59% toward the first installable Android debug APK.**
+**Current estimate: 76.5% toward the first installable Android debug APK.**
 
 This is a milestone-weighted estimate, not a prediction of elapsed time and not a claim that an APK already exists. It tracks the first installable test build; a polished release with final art, audio, optimization, signing, and store preparation is a larger goal.
 
@@ -8,26 +8,26 @@ This is a milestone-weighted estimate, not a prediction of elapsed time and not 
 |---|---:|---:|---:|
 | Core playable prototype and requested ship catalogue | 45% | 70% | 31.5% |
 | Automated data, Godot import, and main-scene validation | 20% | 100% | 20% |
-| Android export configuration (preset and automated SDK/template setup) | 15% | 50% | 7.5% |
-| Successful APK export and artifact verification | 10% | 0% | 0% |
+| Android export configuration (preset and automated SDK/template setup) | 15% | 100% | 15% |
+| Successful APK export and artifact verification | 10% | 100% | 10% |
 | Install and smoke-test on a real Android device | 10% | 0% | 0% |
-| **Total** | **100%** |  | **59%** |
+| **Total** | **100%** |  | **76.5%** |
 
 ## Verified now
 
 - The catalogue validator requires exactly 35 unique ship IDs, including 33 combat-capable ships and exactly two hospital ships.
-- The Python project-data validation passes.
-- GitHub Actions run [50492507095](https://github.com/rofpalysteam-anrofty/Battle-of-the-warships-World/actions/runs/50492507095) completed successfully. Its Godot import and main-scene launch steps both passed with script/engine-error log checks.
-- The project targets Godot 4 and the GL Compatibility renderer, with landscape orientation configured.
-- An Android debug export preset now exists with package ID `com.rofpalysteam.battleofthewarshipsworld` and 64-bit ARM selected.
-- An Android GitHub Actions workflow now installs Java, Android SDK components, and Godot export templates, then attempts a debug APK export and artifact upload. Its first run is pending; this setup is only partially credited until the APK is produced.
+- Python project-data validation and Godot import/main-scene validation pass.
+- GitHub Actions run [50494777527](https://github.com/rofpalysteam-anrofty/Battle-of-the-warships-World/actions/runs/50494777527) completed successfully.
+- Android debug APK export succeeded in [run 50494777505](https://github.com/rofpalysteam-anrofty/Battle-of-the-warships-World/actions/runs/50494777505).
+- The generated file was identified as an Android package containing classes.dex; Godot's export process ran APK signing and APK signature verification successfully (v2 and v3).
+- The APK artifact `Battle-of-the-Warships-World-Android-debug` was uploaded successfully. Size: 26,782,380 bytes. Artifact ID: `17312417692`. [Download from GitHub Actions](https://github.com/rofpalysteam-anrofty/Battle-of-the-warships-World/actions/runs/50494777505).
+- Android export configuration, SDK/JDK setup, Godot templates, and artifact verification are now credited as complete for the first debug APK milestone.
 
-## Still required before an APK exists
+## Still required before device-tested APK milestone
 
-1. Configure a reproducible Android export preset and unique application/package identifier.
-2. Ensure the matching Godot Android export templates and Android SDK/JDK are available in the build environment.
-3. Export an APK and verify the generated artifact rather than assuming a successful editor launch means an APK exists.
-4. Install the APK on a real Android device and test launch, touch controls, display orientation, and a complete battle.
+1. Install the generated debug APK on a real Android device.
+2. Smoke-test launch, landscape orientation, touch controls, ship selection, and a complete battle.
+3. Fix any device-specific crashes, rendering issues, or performance problems found during testing.
 
 ## How the percentage changes
 
