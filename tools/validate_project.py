@@ -58,6 +58,7 @@ def main() -> None:
         "enemy fleet profiles": "var profile: Dictionary = ship_catalog[enemy_indices[i]]" in main_source,
         "carrier airstrike": "func launch_airstrike()" in main_source and "strike_hit.emit(target)" in aircraft_source,
         "submarine dive": "func set_submerged(active: bool)" in ship_source and "func toggle_submarine_dive()" in main_source,
+        "submarine sonar": "func sonar_ping()" in main_source and "SONAR PING" in main_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
