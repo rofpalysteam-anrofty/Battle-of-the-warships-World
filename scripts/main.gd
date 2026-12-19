@@ -147,6 +147,11 @@ func _start_mission(era: String) -> void:
 	mission_destroyed = 0
 	mission_wave = 1
 	score = 0
+	# Remove projectiles and aircraft from the previous mission before spawning its new fleet.
+	for old_projectile in shells:
+		if is_instance_valid(old_projectile):
+			old_projectile.queue_free()
+	shells.clear()
 	for old_enemy in enemies:
 		if is_instance_valid(old_enemy):
 			old_enemy.queue_free()
