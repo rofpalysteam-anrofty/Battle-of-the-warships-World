@@ -688,17 +688,28 @@ func _build_hud() -> void:
 	menu_backdrop.visible = true
 	layer.add_child(menu_backdrop)
 	menu_panel = PanelContainer.new()
-	menu_panel.position = Vector2(320, 125)
-	menu_panel.size = Vector2(640, 470)
+	menu_panel.position = Vector2(105, 58)
+	menu_panel.size = Vector2(1070, 604)
 	menu_panel.visible = true
+	var command_style := StyleBoxFlat.new()
+	command_style.bg_color = Color(0.012, 0.035, 0.065, 0.96)
+	command_style.border_color = Color(0.12, 0.62, 0.82, 0.95)
+	command_style.set_border_width_all(2)
+	command_style.set_corner_radius_all(12)
+	command_style.content_margin_left = 28.0
+	command_style.content_margin_right = 28.0
+	command_style.content_margin_top = 20.0
+	command_style.content_margin_bottom = 20.0
+	menu_panel.add_theme_stylebox_override("panel", command_style)
 	layer.add_child(menu_panel)
 	var menu_box := VBoxContainer.new()
-	menu_box.add_theme_constant_override("separation", 12)
+	menu_box.add_theme_constant_override("separation", 16)
 	menu_panel.add_child(menu_box)
 	var menu_title := Label.new()
 	menu_title.text = "BATTLE OF THE WARSHIPS  •  FLEET COMMAND"
 	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	menu_title.add_theme_font_size_override("font_size", 22)
+	menu_title.add_theme_font_size_override("font_size", 28)
+	menu_title.add_theme_color_override("font_color", Color(0.82, 0.94, 1.0))
 	menu_box.add_child(menu_title)
 	var page_tabs := HBoxContainer.new()
 	menu_box.add_child(page_tabs)
@@ -706,19 +717,20 @@ func _build_hud() -> void:
 		var tab := Button.new()
 		tab.text = page
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.custom_minimum_size = Vector2(0, 46)
+		tab.custom_minimum_size = Vector2(0, 54)
+		tab.add_theme_font_size_override("font_size", 18)
 		tab.pressed.connect(_show_menu_page.bind(page))
 		page_tabs.add_child(tab)
 	menu_content = Label.new()
-	menu_content.custom_minimum_size = Vector2(590, 210)
+	menu_content.custom_minimum_size = Vector2(980, 310)
 	menu_content.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_content.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	menu_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	menu_content.add_theme_font_size_override("font_size", 17)
+	menu_content.add_theme_font_size_override("font_size", 22)
 	menu_content.add_theme_color_override("font_color", Color(0.78, 0.91, 1.0))
 	menu_box.add_child(menu_content)
 	menu_context_button = Button.new()
-	menu_context_button.custom_minimum_size = Vector2(0, 54)
+	menu_context_button.custom_minimum_size = Vector2(0, 64)
 	menu_context_button.add_theme_font_size_override("font_size", 20)
 	menu_context_button.visible = false
 	menu_context_button.pressed.connect(_on_menu_context_pressed)
@@ -737,7 +749,7 @@ func _build_hud() -> void:
 	menu_actions.add_child(next_ship)
 	var close_menu := Button.new()
 	close_menu.text = "RESUME BATTLE"
-	close_menu.custom_minimum_size = Vector2(0, 42)
+	close_menu.custom_minimum_size = Vector2(0, 48)
 	close_menu.pressed.connect(_toggle_menu)
 	menu_box.add_child(close_menu)
 	_show_menu_page("HOME")
