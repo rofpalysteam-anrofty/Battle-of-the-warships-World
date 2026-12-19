@@ -8,7 +8,7 @@ const DECK := Color(0.16, 0.20, 0.21)
 const RADAR := Color(0.20, 0.34, 0.29)
 const YELLOW := Color(0.78, 0.65, 0.28)
 
-static func build(parent: Node3D, role: String, era: String, player_owned: bool) -> StandardMaterial3D:
+static func build(parent: Node3D, role: String, era: String, player_owned: bool, vessel_name: String = "") -> StandardMaterial3D:
 	var color := Color(0.16, 0.24, 0.30) if player_owned else Color(0.10, 0.19, 0.22)
 	if era == "WWI":
 		color = Color(0.32, 0.35, 0.33) if player_owned else Color(0.27, 0.30, 0.29)
@@ -22,7 +22,7 @@ static func build(parent: Node3D, role: String, era: String, player_owned: bool)
 	_hull(parent, size, hull_mat, era)
 	_deck(parent, size, era)
 	_bridge(parent, role, era)
-	_role(parent, role, era)
+	_role(parent, role, era, vessel_name)
 	_life_gear(parent, size)
 	_navigation_lights(parent, size)
 	_surface_detail(parent, size, era, role)
@@ -138,7 +138,10 @@ static func _bridge(parent: Node3D, role: String, era: String) -> void:
 		_radar(parent, Vector3(0, 4.8, 1.0), 1.1)
 		_sensor(parent, Vector3(0, 3.4, -1.0))
 
-static func _role(parent: Node3D, role: String, era: String) -> void:
+static func _role(parent: Node3D, role: String, era: String, vessel_name: String = "") -> void:
+	if vessel_name == "USS Johnston (DD-557)":
+		_johnston_dd557(parent)
+		return
 	match role:
 		"hospital_ship": _hospital_ship(parent)
 		"aircraft_carrier": _carrier(parent)
@@ -256,6 +259,71 @@ static func _destroyer(parent: Node3D) -> void:
 	_torpedoes(parent, Vector3(0, 1.3, -0.2))
 	_depth_charges(parent, 5.0)
 	_gun_line(parent, [-3.0, 3.0], 2.1)
+
+
+static func _johnston_dd557(parent: Node3D) -> void:
+	# Fletcher-class USS Johnston: five single 5-inch mounts, twin funnels,
+	# two quintuple torpedo banks, WWII mast/radar and light AA positions.
+	var gun_positions := [-5.7, -3.0, 0.2, 3.45, 5.65]
+	for index in range(gun_positions.size()):
+		var z := float(gun_positions[index])
+		var raised := 0.0
+		if index == 1 or index == 3:
+			raised = 0.34
+		_johnston_5inch_mount(parent, Vector3(0, 1.18 + raised, z), index)
+	# Twin funnels, stepped bridge and tripod-style foremast.
+	_funnel(parent, Vector3(0, 1.65, -0.85), 2.05, 0.43)
+	_funnel(parent, Vector3(0, 1.65, 1.05), 2.05, 0.43)
+	_box(parent, Vector3(2.45, 0.72, 2.0), Vector3(0, 1.72, 1.65), _mat(MID))
+	_box(parent, Vector3(2.05, 0.72, 1.45), Vector3(0, 2.42, 1.58), _mat(LIGHT))
+	_box(parent, Vector3(1.72, 0.12, 1.2), Vector3(0, 2.84, 1.58), _mat(DECK))
+	_windows(parent, 1.85, Vector3(0, 2.42, 1.58))
+	_mast(parent, Vector3(0, 2.95, -0.05), 3.35, true)
+	_radar(parent, Vector3(0, 5.95, -0.05), 0.72)
+	# Two quintuple 21-inch torpedo mounts, athwartships amidships.
+	_johnston_torpedo_mount(parent, Vector3(0, 1.38, -1.95))
+	_johnston_torpedo_mount(parent, Vector3(0, 1.38, 2.95))
+	# Twin Bofors 40 mm mounts and single Oerlikon 20 mm positions.
+	for at in [Vector3(-1.15, 1.45, -4.25), Vector3(1.15, 1.45, 4.45)]:
+		_johnston_aa_mount(parent, at, true)
+	for at in [Vector3(-1.22, 1.38, -2.75), Vector3(1.22, 1.38, -0.75), Vector3(-1.22, 1.38, 1.15), Vector3(1.22, 1.38, 3.75)]:
+		_johnston_aa_mount(parent, at, false)
+	# Stern depth-charge racks and K-gun throwers.
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.58, 0.20, 1.15), Vector3(side * 1.18, 1.22, 5.55), _mat(DARK))
+		for index in range(4):
+			_cylinder(parent, 0.12, 0.14, 0.52, Vector3(side * 1.18, 1.42, 5.12 + float(index) * 0.28), _mat(MID))
+		_box(parent, Vector3(0.42, 0.22, 0.65), Vector3(side * 1.25, 1.32, 3.95), _mat(MID))
+	# Distinctive deck fittings, vents and lifeboats remain visible from overhead.
+	for z in [-4.8, -3.8, -0.1, 0.9, 4.9]:
+		_box(parent, Vector3(0.42, 0.08, 0.55), Vector3(0, 1.12, z), _mat(DECK))
+	for side in [-1.0, 1.0]:
+		for z in [-1.0, 0.0, 1.0]:
+			_cylinder(parent, 0.07, 0.09, 0.18, Vector3(side * 1.48, 1.35, z), _mat(YELLOW))
+
+static func _johnston_5inch_mount(parent: Node3D, at: Vector3, index: int) -> void:
+	var base := _cylinder(parent, 0.39, 0.44, 0.30, at, _mat(DARK))
+	var house := _box(parent, Vector3(0.88, 0.68, 0.92), at + Vector3(0, 0.48, 0.10), _mat(MID))
+	_box(parent, Vector3(0.72, 0.08, 0.76), at + Vector3(0, 0.86, 0.10), _mat(LIGHT))
+	_cylinder(parent, 0.105, 0.13, 1.52, at + Vector3(0, 0.56, -0.88), _mat(DARK), PI / 2.0)
+	_cylinder(parent, 0.14, 0.14, 0.18, at + Vector3(0, 0.56, -1.48), _mat(LIGHT), PI / 2.0)
+	_box(parent, Vector3(0.22, 0.12, 0.24), at + Vector3(0, 0.92, 0.18), _mat(DARK))
+
+static func _johnston_torpedo_mount(parent: Node3D, at: Vector3) -> void:
+	_cylinder(parent, 0.48, 0.52, 0.24, at, _mat(DARK))
+	_box(parent, Vector3(1.18, 0.30, 1.35), at + Vector3(0, 0.25, 0), _mat(MID))
+	for index in range(5):
+		var x := (float(index) - 2.0) * 0.22
+		_cylinder(parent, 0.075, 0.09, 1.35, at + Vector3(x, 0.42, -0.12), _mat(DARK), PI / 2.0)
+		_cylinder(parent, 0.10, 0.10, 0.10, at + Vector3(x, 0.42, -0.78), _mat(LIGHT), PI / 2.0)
+
+static func _johnston_aa_mount(parent: Node3D, at: Vector3, twin: bool) -> void:
+	_cylinder(parent, 0.24, 0.28, 0.24, at, _mat(DARK))
+	_box(parent, Vector3(0.55, 0.34, 0.55), at + Vector3(0, 0.28, 0), _mat(MID))
+	var barrels := 2 if twin else 1
+	for index in range(barrels):
+		var x := (float(index) - float(barrels - 1) * 0.5) * 0.18
+		_cylinder(parent, 0.045, 0.055, 0.72, at + Vector3(x, 0.52, -0.42), _mat(DARK), PI / 2.0)
 
 static func _missile_destroyer(parent: Node3D) -> void:
 	_turret(parent, Vector3(0, 1.2, -5.0), 0.62, 1, 2.6)
