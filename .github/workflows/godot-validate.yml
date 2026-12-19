@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate project data with Python
+        run: python3 tools/validate_project.py
       - name: Install Godot
         uses: chickensoft-games/setup-godot@v2
         with:
