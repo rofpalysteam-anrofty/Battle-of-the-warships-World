@@ -753,7 +753,7 @@ func _build_hud() -> void:
 	previous_ship.text = "◀ PREVIOUS SHIP"
 	previous_ship.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	previous_ship.pressed.connect(func() -> void: _select_ship(selected_ship_index - 1); _show_menu_page("FLEET"))
-	menu_actions.add_child(previous_ship)
+	menu_ship_actions.add_child(previous_ship)
 	var next_ship := Button.new()
 	next_ship.text = "NEXT SHIP ▶"
 	next_ship.size_flags_horizontal = Control.SIZE_EXPAND_FILL
