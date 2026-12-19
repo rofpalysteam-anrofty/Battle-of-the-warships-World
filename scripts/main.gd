@@ -6,6 +6,7 @@ const TorpedoScript = preload("res://scripts/torpedo.gd")
 const ExplosionScript = preload("res://scripts/explosion.gd")
 const AircraftScript = preload("res://scripts/aircraft.gd")
 const MissileScript = preload("res://scripts/missile.gd")
+const RadarScript = preload("res://scripts/radar_display.gd")
 
 var player: Node3D
 var camera: Camera3D
@@ -37,6 +38,8 @@ var enemy_missile_timers: Dictionary = {}
 var missile_cooldown := 0.0
 var missile_button: Button
 var radar_button: Button
+var radar_display: Control
+var ciws_cooldown := 0.0
 var radar_cooldown := 0.0
 var radar_contacts := 0
 var intercepted_missiles := 0
@@ -64,6 +67,7 @@ func _process(delta: float) -> void:
 	defense_time_left = maxf(0.0, defense_time_left - delta)
 	missile_cooldown = maxf(0.0, missile_cooldown - delta)
 	radar_cooldown = maxf(0.0, radar_cooldown - delta)
+	ciws_cooldown = maxf(0.0, ciws_cooldown - delta)
 	_update_player(delta)
 	_update_camera(delta)
 	_update_enemy_ai(delta)
@@ -71,6 +75,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(shell):
 			shell.tick(delta)
 	_update_point_defense()
+	_update_radar_display()
 	_update_hud()
 
 func _build_world() -> void:
@@ -244,6 +249,11 @@ func _build_hud() -> void:
 	radar_btn.pressed.connect(radar_scan)
 	layer.add_child(radar_btn)
 	radar_button = radar_btn
+
+	radar_display = RadarScript.new()
+	radar_display.position = Vector2(24, 112)
+	radar_display.size = Vector2(190, 190)
+	layer.add_child(radar_display)
 
 	var class_label := Label.new()
 	class_label.text = "SELECT CLASS"
@@ -682,18 +692,39 @@ func radar_scan() -> void:
 		status_label.text = "RADAR: %d CONTACT(S) • NEAREST %s / %dm" % [radar_contacts, nearest_name, int(nearest_distance)]
 
 func _update_point_defense() -> void:
-	if defense_time_left <= 0.0:
+	var has_ciws := _selected_ship_has_ciws()
+	var intercept_range := 32.0 if defense_time_left > 0.0 else 20.0
+	if not has_ciws and defense_time_left <= 0.0:
 		return
 	for projectile in shells.duplicate():
 		if not is_instance_valid(projectile) or not (projectile is MissileScript):
 			continue
 		if projectile.fired_by_player:
 			continue
-		if player.global_position.distance_to(projectile.global_position) <= 32.0:
+		if ciws_cooldown <= 0.0 and player.global_position.distance_to(projectile.global_position) <= intercept_range:
 			projectile.queue_free()
 			shells.erase(projectile)
 			intercepted_missiles += 1
-			status_label.text = "POINT DEFENSE: HOSTILE MISSILE INTERCEPTED • %d" % intercepted_missiles
+			ciws_cooldown = 1.2
+			status_label.text = "CIWS INTERCEPTED HOSTILE MISSILE • %d" % intercepted_missiles
+
+func _selected_ship_has_ciws() -> bool:
+	if ship_catalog.is_empty():
+		return false
+	var role := str(ship_catalog[selected_ship_index].get("role", ""))
+	return role in ["destroyer", "frigate", "cruiser", "missile_destroyer"]
+
+func _update_radar_display() -> void:
+	if not is_instance_valid(radar_display) or not is_instance_valid(player):
+		return
+	var blips: Array[Vector2] = []
+	for enemy in enemies:
+		if not is_instance_valid(enemy):
+			continue
+		var offset: Vector3 = enemy.global_position - player.global_position
+		if Vector2(offset.x, offset.z).length() <= 250.0:
+			blips.append(Vector2(offset.x / 250.0, offset.z / 250.0))
+	radar_display.set_contacts(blips)
 
 func _selected_ship_can_launch_missiles() -> bool:
 	if ship_catalog.is_empty():
