@@ -1,0 +1,174 @@
+extends Node3D
+
+const ShipScript = preload("res://scripts/ship.gd")
+const ShellScript = preload("res://scripts/shell.gd")
+
+var player: Node3D
+var camera: Camera3D
+var enemies: Array[Node3D] = []
+var shells: Array[Node3D] = []
+var hud: Label
+var status_label: Label
+var fire_button: Button
+var move_vector := Vector2.ZERO
+var fire_cooldown := 0.0
+var score := 0
+var ocean_time := 0.0
+
+func _ready() -> void:
+	_build_world()
+	_build_player()
+	_build_enemies()
+	_build_hud()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _process(delta: float) -> void:
+	ocean_time += delta
+	fire_cooldown = maxf(0.0, fire_cooldown - delta)
+	_update_player(delta)
+	_update_camera(delta)
+	for shell in shells.duplicate():
+		if is_instance_valid(shell):
+			shell.tick(delta)
+	_update_hud()
+
+func _build_world() -> void:
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.12, 0.28, 0.48)
+	sky_mat.sky_horizon_color = Color(0.55, 0.68, 0.76)
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.65, 0.75, 0.88)
+	env.ambient_light_energy = 0.8
+	world_env.environment = env
+	add_child(world_env)
+
+	var water := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(500, 500)
+	plane.subdivide_width = 32
+	plane.subdivide_depth = 32
+	water.mesh = plane
+	var water_mat := StandardMaterial3D.new()
+	water_mat.albedo_color = Color(0.025, 0.20, 0.30)
+	water_mat.roughness = 0.24
+	water_mat.metallic = 0.18
+	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	water.material_override = water_mat
+	water.position.y = -0.5
+	add_child(water)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_energy = 1.4
+	sun.shadow_enabled = true
+	add_child(sun)
+
+func _build_player() -> void:
+	player = ShipScript.new()
+	player.is_player = true
+	player.ship_name = "WNS DESTINY"
+	player.position = Vector3(0, 0, 0)
+	add_child(player)
+
+	camera = Camera3D.new()
+	camera.current = true
+	camera.fov = 68
+	add_child(camera)
+	camera.global_position = Vector3(0, 11, 19)
+	camera.look_at(player.global_position, Vector3.UP)
+
+func _build_enemies() -> void:
+	for i in range(4):
+		var enemy := ShipScript.new()
+		enemy.is_player = false
+		enemy.ship_name = "HOSTILE-%02d" % (i + 1)
+		enemy.position = Vector3(-34.0 + i * 23.0, 0, -62.0 - (i % 2) * 24.0)
+		enemy.rotation.y = PI
+		enemy.health = 100.0
+		enemy.destroyed.connect(_on_enemy_destroyed.bind(enemy))
+		add_child(enemy)
+		enemies.append(enemy)
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(18, 16)
+	panel.custom_minimum_size = Vector2(330, 86)
+	layer.add_child(panel)
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	hud = Label.new()
+	hud.add_theme_font_size_override("font_size", 21)
+	hud.text = "BATTLE OF THE WARSHIPS"
+	box.add_child(hud)
+	status_label = Label.new()
+	status_label.text = "WWII FLEET  •  TRAINING ZONE"
+	box.add_child(status_label)
+
+	var fire := Button.new()
+	fire.text = "FIRE  •  SPACE"
+	fire.position = Vector2(1040, 570)
+	fire.size = Vector2(190, 105)
+	fire.add_theme_font_size_override("font_size", 24)
+	fire.pressed.connect(fire_cannon)
+	layer.add_child(fire)
+	fire_button = fire
+
+	var controls := Label.new()
+	controls.text = "MOVE: WASD / ARROWS     AIM: SHIP DIRECTION"
+	controls.position = Vector2(20, 660)
+	controls.add_theme_color_override("font_color", Color(0.85, 0.93, 1))
+	layer.add_child(controls)
+
+func _update_player(delta: float) -> void:
+	var input_dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	if input_dir == Vector2.ZERO:
+		input_dir = move_vector
+	if input_dir.length() > 0.1:
+		var forward := Vector3(input_dir.x, 0, input_dir.y).normalized()
+		player.position += forward * 13.0 * delta
+		var target_yaw := atan2(-forward.x, -forward.z)
+		player.rotation.y = lerp_angle(player.rotation.y, target_yaw, delta * 3.0)
+	player.position.x = clampf(player.position.x, -100, 100)
+	player.position.z = clampf(player.position.z, -120, 80)
+	if Input.is_action_just_pressed("fire_cannon") or Input.is_action_just_pressed("ui_accept"):
+		fire_cannon()
+
+func _update_camera(delta: float) -> void:
+	var desired := player.global_position + player.global_transform.basis * Vector3(0, 10, 19)
+	camera.global_position = camera.global_position.lerp(desired, minf(1.0, delta * 3.0))
+	camera.look_at(player.global_position + Vector3(0, 1.5, 0), Vector3.UP)
+
+func fire_cannon() -> void:
+	if fire_cooldown > 0.0:
+		return
+	fire_cooldown = 1.0
+	var shell := ShellScript.new()
+	shell.position = player.global_position + (-player.global_transform.basis.z * 7.0) + Vector3.UP * 2.0
+	shell.direction = -player.global_transform.basis.z
+	shell.fired_by_player = true
+	shell.hit.connect(_on_shell_hit)
+	add_child(shell)
+	shells.append(shell)
+
+func _on_shell_hit(target: Node3D) -> void:
+	if target in enemies and is_instance_valid(target):
+		target.take_damage(35.0)
+		if target.health <= 0.0:
+			score += 100
+
+func _on_enemy_destroyed(enemy: Node3D) -> void:
+	enemies.erase(enemy)
+	status_label.text = "TARGET DESTROYED  •  %d REMAINING" % enemies.size()
+
+func _update_hud() -> void:
+	if is_instance_valid(player):
+		hud.text = "DESTINY  |  HULL %d%%  |  SCORE %04d" % [int(player.health), score]
+		fire_button.disabled = fire_cooldown > 0.0
