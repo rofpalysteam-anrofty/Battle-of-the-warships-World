@@ -77,6 +77,7 @@ def main() -> None:
         "manual target lock": "func lock_next_target() -> void:" in main_source and 'lock_btn.text = "LOCK TARGET"' in main_source and "locked_target = candidates[(current_index + 1) % candidates.size()]" in main_source,
         "incoming missile warning": "func _update_threat_warning() -> void:" in main_source and "INCOMING MISSILE" in main_source,
         "submarine stealth radar": 'enemy.ship_type == "submarine" and enemy.is_submerged' in main_source and "radar_display.set_contacts(blips)" in main_source,
+        "progressive hull damage": "func _update_damage_appearance() -> void:" in ship_source and "DamageSmoke" in ship_source and "_hull_material.albedo_color" in ship_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
