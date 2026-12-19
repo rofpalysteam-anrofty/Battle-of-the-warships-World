@@ -86,10 +86,15 @@ jobs:
 
       - name: Export debug APK
         shell: bash
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           set -o pipefail
+          cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
           mkdir -p build/android
-          godot --headless --path . --export-debug "Android" "build/android/BattleOfTheWarshipsWorld-debug.apk" 2>&1 | tee /tmp/godot-android-export.log
+          godot --headless --verbose --path . --export-debug "Android" "build/android/BattleOfTheWarshipsWorld-debug.apk" 2>&1 | tee /tmp/godot-android-export.log
           test -s build/android/BattleOfTheWarshipsWorld-debug.apk
           file build/android/BattleOfTheWarshipsWorld-debug.apk
 
