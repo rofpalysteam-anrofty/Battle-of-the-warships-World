@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#0b2332" stop-opacity=".84"/><stop offset="1" stop-color="#071522" stop-opacity=".72"/></linearGradient>
+ <linearGradient id="edge" x2="1" y2="1"><stop stop-color="#65d9df"/><stop offset=".55" stop-color="#2b829b"/><stop offset="1" stop-color="#b5d9c7"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<!-- tactical framing -->
+<path d="M18 92V18H112M1168 18h94v74M18 628v74h94M1168 702h94v-74" fill="none" stroke="url(#edge)" stroke-width="2" opacity=".78"/>
+<path d="M18 180h8M18 190h8M1254 180h8M1254 190h8M620 18h40" stroke="#79dbe1" stroke-width="2" opacity=".45"/>
+<!-- command status glass -->
+<path d="M18 16h330v154H18z" fill="url(#glass)" stroke="#5ab8c8" stroke-opacity=".5"/>
+<path d="M18 16h92M18 16v34M348 16v22M18 170h48M348 170h-42" fill="none" stroke="#a0edf0" stroke-width="2" opacity=".8"/>
+<!-- radar frame -->
+<path d="M18 108h202v202H18z" fill="url(#glass)" stroke="#4aafae" stroke-opacity=".6"/>
+<path d="M18 108h38M18 108v36M220 270v40h-38" fill="none" stroke="#75d9c4" stroke-width="2"/>
+<!-- right weapons console -->
+<path d="M1032 44h230v642h-230z" fill="url(#glass)" stroke="#5ab8c8" stroke-opacity=".45"/>
+<path d="M1032 44h56M1032 44v44M1262 642v44h-56" fill="none" stroke="#9be8e9" stroke-width="2"/>
+<!-- helm and engine console -->
+<path d="M14 486h330v220H14z" fill="url(#glass)" stroke="#4a9db0" stroke-opacity=".38"/>
+<path d="M14 486h50M14 486v34M344 672v34h-48" fill="none" stroke="#75cbd7" stroke-width="2"/>
+<path d="M350 552h300v130H350z" fill="url(#glass)" stroke="#4a9db0" stroke-opacity=".38"/>
+<path d="M350 552h48M350 552v26M650 656v26h-42" fill="none" stroke="#75cbd7" stroke-width="2"/>
+<!-- central target reticle -->
+<g fill="none" stroke="#9be7e2" stroke-width="1.4" opacity=".32" filter="url(#glow)">
+ <circle cx="640" cy="355" r="25"/><circle cx="640" cy="355" r="39" stroke-dasharray="3 9"/>
+ <path d="M640 305v28m0 44v28m-50-50h28m44 0h28"/>
+</g>
+<!-- top navigation ticks and compass -->
+<g stroke="#77cbd0" opacity=".5"><path d="M500 24v8m20-8v5m20-5v8m20-8v5m20-8v8m20-8v5m20-8v8m20-8v5m20-8v8m20-8v5m20-8v8m20-8v5m20-8v8m20-8v5"/></g>
+<path d="M620 44h40l-20 12z" fill="#70d6cf" opacity=".65"/>
+<!-- lower tactical scale -->
+<path d="M520 694h240m-220-5v10m40-7v7m40-10v10m40-7v7m40-10v10m40-7v7m40-10v10" stroke="#70c8d0" stroke-width="1" opacity=".4"/>
+</svg>
