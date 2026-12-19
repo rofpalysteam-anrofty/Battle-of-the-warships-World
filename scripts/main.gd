@@ -18,6 +18,7 @@ var fire_cooldown := 0.0
 var torpedo_cooldown := 0.0
 var airstrike_cooldown := 0.0
 var airstrike_button: Button
+var dive_button: Button
 var torpedo_button: Button
 var score := 0
 var ocean_time := 0.0
@@ -162,6 +163,15 @@ func _build_hud() -> void:
 	layer.add_child(airstrike)
 	airstrike_button = airstrike
 
+	var dive := Button.new()
+	dive.text = "DIVE / SURFACE"
+	dive.position = Vector2(1040, 315)
+	dive.size = Vector2(190, 70)
+	dive.add_theme_font_size_override("font_size", 19)
+	dive.pressed.connect(toggle_submarine_dive)
+	layer.add_child(dive)
+	dive_button = dive
+
 	var class_label := Label.new()
 	class_label.text = "SELECT CLASS"
 	class_label.position = Vector2(370, 22)
@@ -302,7 +312,7 @@ func _on_shell_hit(target: Node3D) -> void:
 		return
 	_spawn_explosion(target.global_position + Vector3.UP * 1.2, Color(1.0, 0.42, 0.08))
 	if target == player:
-		player.take_damage(12.0)
+		player.take_damage(6.0 if player.is_submerged else 12.0)
 		if player.health <= 0.0:
 			battle_over = true
 			status_label.text = "SHIP LOST  •  TAP FIRE TO RESTART"
@@ -326,6 +336,11 @@ func _update_hud() -> void:
 		fire_button.disabled = fire_cooldown > 0.0
 		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over
 		airstrike_button.disabled = airstrike_cooldown > 0.0 or battle_over or not _selected_ship_can_launch_aircraft()
+		dive_button.disabled = battle_over or player.ship_type != "submarine"
+		if player.ship_type == "submarine":
+			dive_button.text = "SURFACE" if player.is_submerged else "DIVE"
+		else:
+			dive_button.text = "SUBMARINE ONLY"
 
 func fire_torpedo() -> void:
 	if battle_over or torpedo_cooldown > 0.0:
@@ -355,6 +370,12 @@ func _spawn_explosion(at: Vector3, tint: Color) -> void:
 	add_child(blast)
 	shells.append(blast)
 
+
+func toggle_submarine_dive() -> void:
+	if battle_over or player.ship_type != "submarine":
+		return
+	player.set_submerged(not player.is_submerged)
+	status_label.text = "SUBMERGED • INCOMING CANNON DAMAGE REDUCED" if player.is_submerged else "SUBMARINE AT SURFACE"
 
 func _selected_ship_can_launch_aircraft() -> bool:
 	if ship_catalog.is_empty():
