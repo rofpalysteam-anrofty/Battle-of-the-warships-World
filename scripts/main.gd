@@ -68,6 +68,8 @@ var menu_backdrop: ColorRect
 var menu_content: Label
 var menu_context_button: Button
 var menu_ship_actions: HBoxContainer
+var menu_status_label: Label
+var menu_footer_label: Label
 var menu_page := "HOME"
 var world_environment: WorldEnvironment
 var ocean_plane: MeshInstance3D
@@ -689,8 +691,8 @@ func _build_hud() -> void:
 	menu_backdrop.visible = true
 	layer.add_child(menu_backdrop)
 	menu_panel = PanelContainer.new()
-	menu_panel.position = Vector2(105, 58)
-	menu_panel.size = Vector2(1070, 604)
+	menu_panel.position = Vector2(90, 42)
+	menu_panel.size = Vector2(1100, 636)
 	menu_panel.visible = true
 	var command_style := StyleBoxFlat.new()
 	command_style.bg_color = Color(0.012, 0.035, 0.065, 0.96)
@@ -704,26 +706,37 @@ func _build_hud() -> void:
 	menu_panel.add_theme_stylebox_override("panel", command_style)
 	layer.add_child(menu_panel)
 	var menu_box := VBoxContainer.new()
-	menu_box.add_theme_constant_override("separation", 16)
+	menu_box.add_theme_constant_override("separation", 9)
 	menu_panel.add_child(menu_box)
 	var menu_title := Label.new()
 	menu_title.text = "BATTLE OF THE WARSHIPS  •  FLEET COMMAND"
-	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	menu_title.add_theme_font_size_override("font_size", 28)
+	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	menu_title.add_theme_font_size_override("font_size", 30)
 	menu_title.add_theme_color_override("font_color", Color(0.82, 0.94, 1.0))
 	menu_box.add_child(menu_title)
+	var menu_subtitle := Label.new()
+	menu_subtitle.text = "NAVAL OPERATIONS  /  COMMANDER BRIDGE  /  VERSION 1.01.00"
+	menu_subtitle.add_theme_font_size_override("font_size", 12)
+	menu_subtitle.add_theme_color_override("font_color", Color(0.34, 0.72, 0.86))
+	menu_box.add_child(menu_subtitle)
 	var page_tabs := HBoxContainer.new()
 	menu_box.add_child(page_tabs)
 	for page in ["HOME", "FLEET", "RANK", "FEATURES", "SETTINGS"]:
 		var tab := Button.new()
 		tab.text = page
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.custom_minimum_size = Vector2(0, 54)
-		tab.add_theme_font_size_override("font_size", 18)
+		tab.custom_minimum_size = Vector2(0, 48)
+		tab.add_theme_font_size_override("font_size", 17)
+		_style_menu_button(tab, false)
 		tab.pressed.connect(_show_menu_page.bind(page))
 		page_tabs.add_child(tab)
 	menu_content = Label.new()
-	menu_content.custom_minimum_size = Vector2(980, 310)
+	menu_status_label = Label.new()
+	menu_status_label.text = "●  COMMAND LINK ACTIVE     •     READY FOR DEPLOYMENT"
+	menu_status_label.add_theme_font_size_override("font_size", 14)
+	menu_status_label.add_theme_color_override("font_color", Color(0.25, 0.92, 0.68))
+	menu_box.add_child(menu_status_label)
+	menu_content.custom_minimum_size = Vector2(980, 250)
 	menu_content.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	menu_content.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	menu_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -743,6 +756,8 @@ func _build_hud() -> void:
 	menu_context_button = Button.new()
 	menu_context_button.custom_minimum_size = Vector2(0, 64)
 	menu_context_button.add_theme_font_size_override("font_size", 20)
+	menu_context_button.custom_minimum_size = Vector2(0, 58)
+	_style_menu_button(menu_context_button, true)
 	menu_context_button.visible = false
 	menu_context_button.pressed.connect(_on_menu_context_pressed)
 	menu_box.add_child(menu_context_button)
@@ -751,24 +766,57 @@ func _build_hud() -> void:
 	menu_box.add_child(menu_ship_actions)
 	var previous_ship := Button.new()
 	previous_ship.text = "◀ PREVIOUS SHIP"
+	previous_ship.custom_minimum_size = Vector2(0, 40)
 	previous_ship.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_menu_button(previous_ship, false)
 	previous_ship.pressed.connect(func() -> void: _select_ship(selected_ship_index - 1); _show_menu_page("FLEET"))
 	menu_ship_actions.add_child(previous_ship)
 	var next_ship := Button.new()
 	next_ship.text = "NEXT SHIP ▶"
+	next_ship.custom_minimum_size = Vector2(0, 40)
 	next_ship.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_menu_button(next_ship, false)
 	next_ship.pressed.connect(func() -> void: _select_ship(selected_ship_index + 1); _show_menu_page("FLEET"))
 	menu_ship_actions.add_child(next_ship)
 	var close_menu := Button.new()
-	close_menu.text = "RESUME BATTLE"
-	close_menu.custom_minimum_size = Vector2(0, 48)
+	close_menu.text = "CLOSE COMMAND CENTER"
+	close_menu.custom_minimum_size = Vector2(0, 38)
+	_style_menu_button(close_menu, false)
 	close_menu.pressed.connect(_toggle_menu)
 	menu_box.add_child(close_menu)
+	menu_footer_label = Label.new()
+	menu_footer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_footer_label.text = "35 VESSELS  •  7 THEATRES  •  SAIL / FIGHT / VICTORY"
+	menu_footer_label.add_theme_font_size_override("font_size", 12)
+	menu_footer_label.add_theme_color_override("font_color", Color(0.40, 0.66, 0.76))
+	menu_box.add_child(menu_footer_label)
 	_show_menu_page("HOME")
 
 	# Keep the fixed 16:9 HUD layout proportional on extra-wide and compact phones.
 	_fit_hud_to_viewport(layer)
 	get_viewport().size_changed.connect(_fit_hud_to_viewport.bind(layer))
+
+func _style_menu_button(button: Button, is_primary: bool) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.08, 0.22, 0.31, 0.98) if is_primary else Color(0.035, 0.105, 0.16, 0.96)
+	normal.border_color = Color(0.92, 0.65, 0.20, 1.0) if is_primary else Color(0.12, 0.48, 0.62, 0.9)
+	normal.set_border_width_all(2 if is_primary else 1)
+	normal.set_corner_radius_all(7)
+	normal.content_margin_left = 12.0
+	normal.content_margin_right = 12.0
+	normal.content_margin_top = 7.0
+	normal.content_margin_bottom = 7.0
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.12, 0.34, 0.43, 1.0)
+	hover.border_color = Color(0.35, 0.88, 1.0, 1.0)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.025, 0.08, 0.12, 1.0)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+	button.add_theme_color_override("font_pressed_color", Color(0.65, 0.85, 0.92))
 
 func _toggle_menu() -> void:
 	if is_instance_valid(menu_panel):
@@ -777,6 +825,10 @@ func _toggle_menu() -> void:
 
 func _show_menu_page(page: String) -> void:
 	menu_page = page
+	if is_instance_valid(menu_status_label):
+		menu_status_label.text = "●  %s  /  COMMAND LINK ACTIVE" % page
+	if is_instance_valid(menu_footer_label):
+		menu_footer_label.text = "35 VESSELS  •  7 THEATRES  •  %s" % page
 	if is_instance_valid(menu_ship_actions):
 		menu_ship_actions.visible = page == "FLEET"
 	if not is_instance_valid(menu_content):
