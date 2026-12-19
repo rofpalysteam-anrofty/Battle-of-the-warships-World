@@ -14,6 +14,7 @@ var enemies: Array[Node3D] = []
 var shells: Array[Node3D] = []
 var hud: Label
 var status_label: Label
+var ship_lore_label: Label
 var fire_button: Button
 var move_vector := Vector2.ZERO
 var fire_cooldown := 0.0
@@ -221,7 +222,7 @@ func _build_hud() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 16)
-	panel.custom_minimum_size = Vector2(330, 86)
+	panel.custom_minimum_size = Vector2(370, 168)
 	layer.add_child(panel)
 	var box := VBoxContainer.new()
 	panel.add_child(box)
@@ -232,6 +233,11 @@ func _build_hud() -> void:
 	status_label = Label.new()
 	status_label.text = "WWII FLEET  •  TRAINING ZONE"
 	box.add_child(status_label)
+	ship_lore_label = Label.new()
+	ship_lore_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ship_lore_label.custom_minimum_size = Vector2(340, 72)
+	ship_lore_label.add_theme_font_size_override("font_size", 13)
+	box.add_child(ship_lore_label)
 
 	var fire := Button.new()
 	fire.text = "FIRE  •  SPACE"
@@ -402,7 +408,8 @@ func _select_ship(index: int) -> void:
 	player.move_speed = float(profile["speed"])
 	player.cannon_damage = float(profile["cannon_damage"])
 	player.torpedo_damage = float(profile["torpedo_damage"])
-	status_label.text = "%s | %s" % [profile["name"], profile["era"]]
+	status_label.text = "%s | %s | %s" % [profile["name"], profile["era"], profile["country"]]
+	ship_lore_label.text = "%s  •  %s\n%s\n%s" % [profile["vessel_type"], "COMBAT SHIP" if profile["combat_capable"] else "NON-COMBAT VESSEL", profile["war_context"], profile["historical_story"]]
 func _add_move_button(layer: CanvasLayer, caption: String, at: Vector2, direction: Vector2) -> void:
 	var btn := Button.new()
 	btn.text = caption
