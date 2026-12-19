@@ -312,12 +312,28 @@ func fire_cannon() -> void:
 		return
 	fire_cooldown = 1.0
 	var shell := ShellScript.new()
-	shell.position = player.global_position + (-player.global_transform.basis.z * 7.0) + Vector3.UP * 2.0
-	shell.direction = -player.global_transform.basis.z
+	var aim_direction: Vector3 = -player.global_transform.basis.z
+	var target := _get_nearest_enemy(180.0)
+	if is_instance_valid(target):
+		aim_direction = (target.global_position + Vector3.UP * 1.5 - (player.global_position + Vector3.UP * 2.0)).normalized()
+	shell.position = player.global_position + aim_direction * 7.0 + Vector3.UP * 2.0
+	shell.direction = aim_direction
 	shell.fired_by_player = true
 	shell.hit.connect(_on_shell_hit)
 	add_child(shell)
 	shells.append(shell)
+
+func _get_nearest_enemy(max_range: float) -> Node3D:
+	var nearest: Node3D
+	var nearest_distance := max_range
+	for enemy in enemies:
+		if not is_instance_valid(enemy):
+			continue
+		var distance := player.global_position.distance_to(enemy.global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = enemy
+	return nearest
 
 func _update_enemy_ai(delta: float) -> void:
 	if battle_over:
@@ -328,7 +344,24 @@ func _update_enemy_ai(delta: float) -> void:
 		var key := enemy.get_instance_id()
 		enemy_fire_timers[key] = float(enemy_fire_timers.get(key, 2.0)) - delta
 		var to_player: Vector3 = player.global_position - enemy.global_position
-		if to_player.length() < 115.0 and float(enemy_fire_timers[key]) <= 0.0:
+		var distance_to_player := to_player.length()
+		# Enemy fleet manoeuvres to keep combat distance instead of remaining stationary.
+		if distance_to_player > 72.0:
+			var advance_speed: float = minf(enemy.move_speed * 0.22, 3.0)
+			enemy.global_position += to_player.normalized() * advance_speed * delta
+		elif distance_to_player < 42.0:
+			var retreat_speed: float = minf(enemy.move_speed * 0.18, 2.4)
+			enemy.global_position -= to_player.normalized() * retreat_speed * delta
+		else:
+			var flank_direction := Vector3(-to_player.z, 0.0, to_player.x).normalized()
+			var flank_speed: float = minf(enemy.move_speed * 0.10, 1.4)
+			enemy.global_position += flank_direction * flank_speed * delta
+		enemy.global_position.x = clampf(enemy.global_position.x, -145.0, 145.0)
+		enemy.global_position.z = clampf(enemy.global_position.z, -165.0, 110.0)
+		if distance_to_player > 0.1:
+			var desired_yaw := atan2(-to_player.x, -to_player.z)
+			enemy.rotation.y = lerp_angle(enemy.rotation.y, desired_yaw, delta * 1.4)
+		if distance_to_player < 115.0 and float(enemy_fire_timers[key]) <= 0.0:
 			enemy_fire_timers[key] = 3.2 + randf() * 1.8
 			var shell := ShellScript.new()
 			shell.position = enemy.global_position + to_player.normalized() * 7.0 + Vector3.UP * 2.0
