@@ -21,7 +21,10 @@ static func build(parent: Node3D, role: String, era: String, player_owned: bool,
 	var size := _dimensions(role)
 	_hull(parent, size, hull_mat, era)
 	_deck(parent, size, era)
-	_bridge(parent, role, era)
+	# USS Johnston has a dedicated Fletcher-class bridge/funnel/mast assembly;
+	# skip the generic superstructure to avoid rendering duplicate fittings.
+	if vessel_name != "USS Johnston (DD-557)":
+		_bridge(parent, role, era)
 	_role(parent, role, era, vessel_name)
 	_life_gear(parent, size)
 	_navigation_lights(parent, size)
