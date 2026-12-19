@@ -64,6 +64,7 @@ var mission_destroyed := 0
 var mission_wave := 1
 var mission_generation := 0
 var menu_panel: PanelContainer
+var menu_backdrop: ColorRect
 var menu_content: Label
 var menu_context_button: Button
 var menu_page := "HOME"
@@ -567,16 +568,23 @@ func _build_hud() -> void:
 	menu_button.pressed.connect(_toggle_menu)
 	layer.add_child(menu_button)
 
+	menu_backdrop = ColorRect.new()
+	menu_backdrop.position = Vector2.ZERO
+	menu_backdrop.size = Vector2(1280, 720)
+	menu_backdrop.color = Color(0.015, 0.045, 0.075, 0.84)
+	menu_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	menu_backdrop.visible = true
+	layer.add_child(menu_backdrop)
 	menu_panel = PanelContainer.new()
-	menu_panel.position = Vector2(390, 165)
-	menu_panel.size = Vector2(500, 390)
-	menu_panel.visible = false
+	menu_panel.position = Vector2(320, 125)
+	menu_panel.size = Vector2(640, 470)
+	menu_panel.visible = true
 	layer.add_child(menu_panel)
 	var menu_box := VBoxContainer.new()
 	menu_box.add_theme_constant_override("separation", 12)
 	menu_panel.add_child(menu_box)
 	var menu_title := Label.new()
-	menu_title.text = "BATTLE OF THE WARSHIPS  •  COMMAND"
+	menu_title.text = "BATTLE OF THE WARSHIPS  •  FLEET COMMAND"
 	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_title.add_theme_font_size_override("font_size", 22)
 	menu_box.add_child(menu_title)
@@ -589,7 +597,7 @@ func _build_hud() -> void:
 		tab.pressed.connect(_show_menu_page.bind(page))
 		page_tabs.add_child(tab)
 	menu_content = Label.new()
-	menu_content.custom_minimum_size = Vector2(450, 150)
+	menu_content.custom_minimum_size = Vector2(590, 190)
 	menu_content.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_content.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	menu_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -623,6 +631,7 @@ func _build_hud() -> void:
 func _toggle_menu() -> void:
 	if is_instance_valid(menu_panel):
 		menu_panel.visible = not menu_panel.visible
+		menu_backdrop.visible = menu_panel.visible
 
 func _show_menu_page(page: String) -> void:
 	menu_page = page
@@ -649,7 +658,11 @@ func _show_menu_page(page: String) -> void:
 		_:
 			menu_content.text = "COMMAND"
 func _on_menu_context_pressed() -> void:
-	if menu_page == "TEAM":
+	if menu_page == "HOME":
+			_start_mission(mission_era)
+			menu_panel.visible = false
+			menu_backdrop.visible = false
+	elif menu_page == "TEAM":
 		selected_team = "AXIS FLEET" if selected_team == "ALLIED FLEET" else "ALLIED FLEET"
 		_show_menu_page("TEAM")
 	elif menu_page == "SETTINGS":
