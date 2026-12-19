@@ -122,6 +122,11 @@ static func _bridge(parent: Node3D, role: String, era: String) -> void:
 	_box(parent, Vector3(width * 0.82, 0.7, length * 0.68), Vector3(0, 2.65, 1.05), _mat(MID))
 	_box(parent, Vector3(width * 0.65, 0.12, length * 0.55), Vector3(0, 3.05, 1.05), _mat(DECK))
 	_windows(parent, width, Vector3(0, 2.48, 1.05))
+	# Narrow bridge side windows and external bridge wing platforms.
+	for side in [-1.0, 1.0]:
+		for index in range(3):
+			_box(parent, Vector3(0.045, 0.16, 0.22), Vector3(side * width * 0.51, 2.48, 0.42 + float(index) * 0.48), _mat(Color(0.07, 0.16, 0.20), 0.28, 0.2))
+		_box(parent, Vector3(0.62, 0.10, 0.55), Vector3(side * (width * 0.5 + 0.28), 2.18, 1.12), _mat(DECK))
 	if era == "WWI":
 		_funnel(parent, Vector3(0, 1.5, -1.9), 2.0, 0.65)
 		_mast(parent, Vector3(0, 3.2, 1.1), 3.2, false)
@@ -175,6 +180,12 @@ static func _carrier(parent: Node3D) -> void:
 		_box(parent, Vector3(0.07, 0.03, 17.0), Vector3(lane, 2.55, -0.8), _mat(Color(0.86, 0.84, 0.72)))
 	for mark in range(7):
 		_box(parent, Vector3(3.8, 0.025, 0.06), Vector3(0, 2.56, -8.0 + float(mark) * 2.4), _mat(Color(0.72, 0.75, 0.72)))
+	# Flight-deck elevator seams, catapult tracks and landing-area boundary.
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.045, 0.035, 3.8), Vector3(side * 1.78, 2.57, -6.2), _mat(Color(0.12, 0.15, 0.16)))
+		_box(parent, Vector3(0.10, 0.035, 6.0), Vector3(side * 0.72, 2.57, -5.4), _mat(Color(0.65, 0.68, 0.64)))
+	_box(parent, Vector3(4.2, 0.035, 0.08), Vector3(0, 2.57, 4.8), _mat(Color(0.82, 0.82, 0.75)))
+	_box(parent, Vector3(0.08, 0.035, 5.0), Vector3(0, 2.57, 5.6), _mat(Color(0.82, 0.82, 0.75)))
 	_aircraft(parent, Vector3(-1.1, 2.62, -4.0), 0.75)
 	_aircraft(parent, Vector3(0.6, 2.62, 1.0), 0.75)
 	_aircraft(parent, Vector3(-1.0, 2.62, 6.0), 0.75)
@@ -446,10 +457,21 @@ static func _surface_detail(parent: Node3D, size: Vector3, era: String, role: St
 		# Mooring bollards and small deck equipment.
 		for z in [-size.z * 0.34, size.z * 0.34]:
 			_cylinder(parent, 0.10, 0.12, 0.16, Vector3(side * size.x * 0.32, 1.12, z), deck_fitting)
-	# Bow anchor housings and stern fittings.
+	# Bow anchor housings, stern fittings and enclosed rescue craft.
 	for side in [-1.0, 1.0]:
 		_cylinder(parent, 0.12, 0.15, 0.16, Vector3(side * size.x * 0.28, 0.52, -size.z * 0.43), hull_accent, PI / 2.0)
 		_box(parent, Vector3(0.34, 0.08, 0.28), Vector3(side * size.x * 0.27, 1.10, size.z * 0.40), deck_fitting)
+		for boat_index in range(2):
+			var boat_z := -size.z * 0.16 + float(boat_index) * size.z * 0.24
+			var boat_at := Vector3(side * size.x * 0.34, 1.42, boat_z)
+			_box(parent, Vector3(0.52, 0.20, 1.15), boat_at, _mat(Color(0.68, 0.34, 0.16), 0.18, 0.68))
+			_box(parent, Vector3(0.38, 0.16, 0.82), boat_at + Vector3(0, 0.14, 0), _mat(Color(0.78, 0.79, 0.73), 0.12, 0.76))
+			_box(parent, Vector3(0.035, 0.04, 0.82), boat_at + Vector3(0, 0.24, 0), _mat(Color(0.22, 0.27, 0.28), 0.15, 0.72))
+	# Ventilator cowls and small deck hatches.
+	for index in range(4):
+		var vent_z := -size.z * 0.22 + float(index) * size.z * 0.14
+		_cylinder(parent, 0.12, 0.16, 0.28, Vector3(0, 1.18, vent_z), deck_fitting)
+		_box(parent, Vector3(0.34, 0.06, 0.32), Vector3(0, 1.34, vent_z), hull_accent)
 
 static func _deck_color(era: String) -> Color:
 	match era:
