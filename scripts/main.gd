@@ -70,6 +70,8 @@ var menu_context_button: Button
 var menu_ship_actions: HBoxContainer
 var menu_status_label: Label
 var menu_footer_label: Label
+var home_port_root: Node3D
+var home_port_lights: Array[OmniLight3D] = []
 var home_map_label: Label
 var home_map_actions: HBoxContainer
 var home_era_button: Button
@@ -122,6 +124,7 @@ const MISSION_WAVES := 3
 func _ready() -> void:
 	_load_ship_profiles()
 	_build_world()
+	_build_home_port()
 	_build_player()
 	_build_hud()
 	_select_ship(selected_ship_index)
@@ -173,6 +176,9 @@ func _process(delta: float) -> void:
 	repair_cooldown = maxf(0.0, repair_cooldown - delta)
 	_update_player(delta)
 	_update_camera(delta)
+	if is_instance_valid(menu_panel) and menu_panel.visible and is_instance_valid(camera):
+		camera.global_position = Vector3(0.0, 16.0, 38.0)
+		camera.look_at(Vector3(0.0, 0.0, -18.0), Vector3.UP)
 	_update_enemy_ai(delta)
 	for shell in shells.duplicate():
 		if is_instance_valid(shell):
@@ -231,6 +237,74 @@ func _build_world() -> void:
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun_light.shadow_enabled = true
 	add_child(sun_light)
+
+func _build_home_port() -> void:
+	home_port_root = Node3D.new()
+	home_port_root.name = "HOME_3D_NAVAL_HARBOR"
+	add_child(home_port_root)
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = Color(0.19, 0.24, 0.28)
+	concrete.roughness = 0.92
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.12, 0.18, 0.22)
+	steel.metallic = 0.72
+	steel.roughness = 0.48
+	var warm_light := StandardMaterial3D.new()
+	warm_light.albedo_color = Color(1.0, 0.62, 0.25)
+	warm_light.emission_enabled = true
+	warm_light.emission = Color(1.0, 0.34, 0.08) * 1.8
+	_add_home_port_box("NORTH_PIER", Vector3(0.0, -0.25, -64.0), Vector3(150.0, 2.0, 18.0), concrete)
+	_add_home_port_box("WEST_PIER", Vector3(-76.0, -0.35, -25.0), Vector3(18.0, 2.2, 90.0), concrete)
+	_add_home_port_box("EAST_PIER", Vector3(76.0, -0.35, -25.0), Vector3(18.0, 2.2, 90.0), concrete)
+	_add_home_port_box("DOCK_WAREHOUSE", Vector3(-48.0, 8.0, -78.0), Vector3(34.0, 16.0, 22.0), steel)
+	_add_home_port_box("WAREHOUSE_ROOF", Vector3(-48.0, 16.5, -78.0), Vector3(36.0, 1.0, 24.0), concrete)
+	for crane_index in range(3):
+		var crane_x := -58.0 + float(crane_index) * 58.0
+		_add_home_port_box("CRANE_%d_TOWER" % crane_index, Vector3(crane_x, 17.0, -82.0), Vector3(2.0, 34.0, 2.0), steel)
+		_add_home_port_box("CRANE_%d_BOOM" % crane_index, Vector3(crane_x + 11.0, 32.0, -82.0), Vector3(24.0, 1.8, 2.0), steel)
+		_add_home_port_box("CRANE_%d_COUNTERWEIGHT" % crane_index, Vector3(crane_x - 8.0, 32.0, -82.0), Vector3(8.0, 4.0, 5.0), concrete)
+		_add_home_port_box("CRANE_%d_LEG_A" % crane_index, Vector3(crane_x - 4.0, 5.0, -82.0), Vector3(1.2, 10.0, 1.2), steel)
+		_add_home_port_box("CRANE_%d_LEG_B" % crane_index, Vector3(crane_x + 4.0, 5.0, -82.0), Vector3(1.2, 10.0, 1.2), steel)
+	for bollard_index in range(12):
+		var bollard_x := -66.0 + float(bollard_index) * 12.0
+		_add_home_port_cylinder("PIER_BOLLARD_%02d" % bollard_index, Vector3(bollard_x, 1.0, -53.0), 0.7, 2.0, steel)
+	for light_index in range(6):
+		var lamp_x := -62.0 + float(light_index) * 25.0
+		_add_home_port_box("PIER_LAMP_POST_%02d" % light_index, Vector3(lamp_x, 5.0, -52.0), Vector3(0.45, 8.0, 0.45), steel)
+		_add_home_port_box("PIER_LAMP_HEAD_%02d" % light_index, Vector3(lamp_x, 9.0, -52.0), Vector3(2.0, 0.45, 0.8), warm_light)
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(lamp_x, 8.8, -52.0)
+		lamp.light_color = Color(1.0, 0.66, 0.36)
+		lamp.light_energy = 1.1
+		lamp.omni_range = 22.0
+		home_port_root.add_child(lamp)
+		home_port_lights.append(lamp)
+	_add_home_port_box("HARBOR_CONTROL_TOWER", Vector3(58.0, 13.0, -90.0), Vector3(14.0, 26.0, 14.0), steel)
+	_add_home_port_box("CONTROL_TOWER_BRIDGE", Vector3(58.0, 27.0, -90.0), Vector3(18.0, 2.0, 18.0), concrete)
+	_add_home_port_box("CONTROL_TOWER_RADAR", Vector3(58.0, 31.0, -90.0), Vector3(1.0, 6.0, 1.0), steel)
+	_add_home_port_cylinder("CONTROL_TOWER_RADAR_DISH", Vector3(58.0, 35.0, -90.0), 3.0, 0.35, steel)
+
+func _add_home_port_box(node_name: String, world_position: Vector3, dimensions: Vector3, material: Material) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var box := BoxMesh.new()
+	box.size = dimensions
+	mesh_instance.mesh = box
+	mesh_instance.material_override = material
+	mesh_instance.position = world_position
+	home_port_root.add_child(mesh_instance)
+
+func _add_home_port_cylinder(node_name: String, world_position: Vector3, radius: float, height: float, material: Material) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = radius
+	cylinder.bottom_radius = radius
+	cylinder.height = height
+	mesh_instance.mesh = cylinder
+	mesh_instance.material_override = material
+	mesh_instance.position = world_position
+	home_port_root.add_child(mesh_instance)
 
 func _apply_battle_map(map_index: int) -> void:
 	if map_index < 0 or map_index >= MAP_CATALOG.size():
@@ -690,13 +764,13 @@ func _build_hud() -> void:
 	menu_backdrop = ColorRect.new()
 	menu_backdrop.position = Vector2.ZERO
 	menu_backdrop.size = Vector2(1280, 720)
-	menu_backdrop.color = Color(0.015, 0.045, 0.075, 0.84)
+	menu_backdrop.color = Color(0.015, 0.045, 0.075, 0.48)
 	menu_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	menu_backdrop.visible = true
 	layer.add_child(menu_backdrop)
 	menu_panel = PanelContainer.new()
-	menu_panel.position = Vector2(90, 42)
-	menu_panel.size = Vector2(1100, 636)
+	menu_panel.position = Vector2(145, 54)
+	menu_panel.size = Vector2(990, 612)
 	menu_panel.visible = true
 	var command_style := StyleBoxFlat.new()
 	command_style.bg_color = Color(0.012, 0.035, 0.065, 0.96)
