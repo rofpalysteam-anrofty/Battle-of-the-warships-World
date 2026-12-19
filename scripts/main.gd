@@ -764,7 +764,7 @@ func _activate_damage_control() -> void:
 	if player.health >= player.max_health - 0.1:
 		status_label.text = "DAMAGE CONTROL • HULL ALREADY FULL"
 		return
-	var restored := player.repair(player.max_health * 0.28)
+	var restored: float = float(player.repair(player.max_health * 0.28))
 	repair_cooldown = 38.0
 	status_label.text = "DAMAGE CONTROL • RESTORED %d HULL" % roundi(restored)
 
