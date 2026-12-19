@@ -75,6 +75,8 @@ def main() -> None:
         "radar scan": "func radar_scan() -> void:" in main_source and "radar_cooldown = 8.0" in main_source and "RADAR SCAN" in main_source,
         "automatic missile point defense": "func _update_point_defense() -> void:" in main_source and "intercepted_missiles += 1" in main_source,
         "manual target lock": "func lock_next_target() -> void:" in main_source and 'lock_btn.text = "LOCK TARGET"' in main_source and "locked_target = candidates[(current_index + 1) % candidates.size()]" in main_source,
+        "incoming missile warning": "func _update_threat_warning() -> void:" in main_source and "INCOMING MISSILE" in main_source,
+        "submarine stealth radar": 'enemy.ship_type == "submarine" and enemy.is_submerged' in main_source and "radar_display.set_contacts(blips)" in main_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
