@@ -10,6 +10,8 @@ const YELLOW := Color(0.78, 0.65, 0.28)
 
 static func build(parent: Node3D, role: String, era: String, player_owned: bool) -> StandardMaterial3D:
 	var color := Color(0.16, 0.24, 0.30) if player_owned else Color(0.10, 0.19, 0.22)
+	if role == "hospital_ship":
+		color = Color(0.82, 0.88, 0.90)
 	if era == "WWI":
 		color = Color(0.32, 0.35, 0.33) if player_owned else Color(0.27, 0.30, 0.29)
 	elif era == "MODERN":
@@ -26,6 +28,7 @@ static func build(parent: Node3D, role: String, era: String, player_owned: bool)
 
 static func _dimensions(role: String) -> Vector3:
 	match role:
+		"hospital_ship": return Vector3(5.0, 1.7, 19.0)
 		"aircraft_carrier": return Vector3(6.2, 1.8, 23.0)
 		"amphibious_assault": return Vector3(5.8, 1.7, 20.0)
 		"battleship", "dreadnought": return Vector3(5.8, 2.0, 19.0)
@@ -84,6 +87,7 @@ static func _bridge(parent: Node3D, role: String, era: String) -> void:
 
 static func _role(parent: Node3D, role: String, era: String) -> void:
 	match role:
+		"hospital_ship": _hospital_ship(parent)
 		"aircraft_carrier": _carrier(parent)
 		"amphibious_assault": _amphibious(parent)
 		"submarine": _submarine(parent, era)
@@ -96,6 +100,21 @@ static func _role(parent: Node3D, role: String, era: String) -> void:
 		"corvette": _corvette(parent)
 		"patrol_boat": _patrol(parent)
 		_: _destroyer(parent)
+
+static func _hospital_ship(parent: Node3D) -> void:
+	# White medical superstructure and red-cross markings distinguish the protected vessel.
+	_box(parent, Vector3(3.4, 0.65, 8.2), Vector3(0, 1.35, 0.0), _mat(Color(0.88, 0.92, 0.93), 0.18, 0.7))
+	_box(parent, Vector3(2.6, 1.35, 2.8), Vector3(0, 2.15, 1.0), _mat(Color(0.91, 0.94, 0.94), 0.12, 0.62))
+	_box(parent, Vector3(2.0, 0.7, 1.9), Vector3(0, 3.12, 1.0), _mat(Color(0.95, 0.96, 0.94), 0.1, 0.55))
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.08, 0.95, 1.05), Vector3(side * 1.34, 2.55, 1.0), _mat(Color(0.96, 0.94, 0.91)))
+		_box(parent, Vector3(0.12, 0.18, 0.78), Vector3(side * 1.40, 2.55, 1.0), _mat(Color(0.82, 0.08, 0.12)))
+		_box(parent, Vector3(0.12, 0.64, 0.18), Vector3(side * 1.40, 2.55, 1.0), _mat(Color(0.82, 0.08, 0.12)))
+	_box(parent, Vector3(0.95, 0.08, 0.08), Vector3(0, 4.1, 1.0), _mat(Color(0.86, 0.12, 0.14)))
+	_box(parent, Vector3(0.08, 0.62, 0.08), Vector3(0, 4.1, 1.0), _mat(Color(0.86, 0.12, 0.14)))
+	for index in range(4):
+		_box(parent, Vector3(0.75, 0.42, 0.8), Vector3(-1.35 + float(index) * 0.9, 1.45, -3.6), _mat(Color(0.72, 0.79, 0.80)))
+	_box(parent, Vector3(2.2, 0.05, 0.10), Vector3(0, 1.12, -6.0), _mat(Color(0.82, 0.08, 0.12)))
 
 static func _carrier(parent: Node3D) -> void:
 	_box(parent, Vector3(5.0, 0.38, 20.0), Vector3(0, 2.25, -0.4), _mat(LIGHT))
