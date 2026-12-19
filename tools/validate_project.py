@@ -70,6 +70,8 @@ def main() -> None:
         "guided missile script": (ROOT / "scripts" / "missile.gd").exists() and "func tick(delta: float)" in (ROOT / "scripts" / "missile.gd").read_text(encoding="utf-8"),
         "player guided missiles": "func fire_guided_missile() -> void:" in main_source and "missile_cooldown = 14.0" in main_source,
         "enemy guided missile AI": "enemy_missile_timers" in main_source and "func _on_enemy_missile_hit(" in main_source,
+        "tactical radar display": (ROOT / "scripts" / "radar_display.gd").exists() and "func set_contacts(" in (ROOT / "scripts" / "radar_display.gd").read_text(encoding="utf-8") and "radar_display.set_contacts(blips)" in main_source,
+        "automatic CIWS": "func _selected_ship_has_ciws()" in main_source and "ciws_cooldown = 1.2" in main_source,
         "radar scan": "func radar_scan() -> void:" in main_source and "radar_cooldown = 8.0" in main_source and "RADAR SCAN" in main_source,
         "automatic missile point defense": "func _update_point_defense() -> void:" in main_source and "intercepted_missiles += 1" in main_source,
         "manual target lock": "func lock_next_target() -> void:" in main_source and 'lock_btn.text = "LOCK TARGET"' in main_source and "locked_target = candidates[(current_index + 1) % candidates.size()]" in main_source,
