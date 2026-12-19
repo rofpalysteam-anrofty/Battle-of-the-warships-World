@@ -702,19 +702,24 @@ func _build_hud() -> void:
 	menu_box.add_child(menu_title)
 	var page_tabs := HBoxContainer.new()
 	menu_box.add_child(page_tabs)
-	for page in ["HOME", "FLEET", "TEAM", "SETTINGS"]:
+	for page in ["HOME", "FLEET", "RANK", "FEATURES", "SETTINGS"]:
 		var tab := Button.new()
 		tab.text = page
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.custom_minimum_size = Vector2(0, 46)
 		tab.pressed.connect(_show_menu_page.bind(page))
 		page_tabs.add_child(tab)
 	menu_content = Label.new()
-	menu_content.custom_minimum_size = Vector2(590, 190)
+	menu_content.custom_minimum_size = Vector2(590, 210)
 	menu_content.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_content.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	menu_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu_content.add_theme_font_size_override("font_size", 17)
+	menu_content.add_theme_color_override("font_color", Color(0.78, 0.91, 1.0))
 	menu_box.add_child(menu_content)
 	menu_context_button = Button.new()
+	menu_context_button.custom_minimum_size = Vector2(0, 54)
+	menu_context_button.add_theme_font_size_override("font_size", 20)
 	menu_context_button.visible = false
 	menu_context_button.pressed.connect(_on_menu_context_pressed)
 	menu_box.add_child(menu_context_button)
@@ -732,6 +737,7 @@ func _build_hud() -> void:
 	menu_actions.add_child(next_ship)
 	var close_menu := Button.new()
 	close_menu.text = "RESUME BATTLE"
+	close_menu.custom_minimum_size = Vector2(0, 42)
 	close_menu.pressed.connect(_toggle_menu)
 	menu_box.add_child(close_menu)
 	_show_menu_page("HOME")
@@ -754,8 +760,15 @@ func _show_menu_page(page: String) -> void:
 		"HOME":
 			var home_profile: Dictionary = ship_catalog[selected_ship_index] if not ship_catalog.is_empty() else {}
 			var map_preview: Dictionary = MAP_CATALOG[(current_map_index + 1) % MAP_CATALOG.size()]
-			menu_content.text = "COMMAND CENTER / HOME\nREADY FOR DEPLOYMENT\n\nSELECTED WARSHIP: %s\n%s • %s\n\nNEXT BATTLEFIELD: %s\n%.0f x %.0f KM • %s\n%s\n\nOpen FLEET to choose a ship or press START BATTLE." % [home_profile.get("name", "WARSHIP"), home_profile.get("era", ""), home_profile.get("country", ""), map_preview["name"], map_preview["size_km"], map_preview["size_km"], map_preview["weather"], map_preview["history"]]
-			menu_context_button.text = "▶  START BATTLE"
+			var ship_name: String = str(home_profile.get("name", "WARSHIP"))
+			var ship_era: String = str(home_profile.get("era", ""))
+			var ship_country: String = str(home_profile.get("country", ""))
+			var ship_role: String = str(home_profile.get("role", ""))
+			var ship_health: String = str(home_profile.get("health", "?"))
+			var ship_speed_value: String = str(home_profile.get("speed", "?"))
+			var combat_state: String = "COMBAT READY" if bool(home_profile.get("combat_capable", true)) else "MEDICAL / NON-COMBAT"
+			menu_content.text = "NAVAL COMMAND CENTER   /   HOME\n\nFLEET STATUS: READY FOR ORDERS\n\nCURRENT FLAGSHIP\n%s\n%s  •  %s  •  %s\n%s\nHULL %s HP     SPEED %s\n\nNEXT OPERATION\n%s\n%.0f × %.0f KM   •   %s\n%s\n\nChoose START BATTLE to deploy, or open FLEET to change your ship." % [ship_name, ship_era, ship_country, ship_role, combat_state, ship_health, ship_speed_value, map_preview["name"], map_preview["size_km"], map_preview["size_km"], map_preview["weather"], map_preview["history"]]
+			menu_context_button.text = "▶   START BATTLE"
 			menu_context_button.visible = true
 		"FLEET":
 			if not ship_catalog.is_empty():
@@ -767,8 +780,12 @@ func _show_menu_page(page: String) -> void:
 			menu_content.text = "FLEET COMMAND\nSELECTED SIDE: %s\nChoose your fleet identity." % selected_team
 			menu_context_button.text = "SWITCH TEAM"
 			menu_context_button.visible = true
+		"RANK":
+			menu_content.text = "COMMANDER RANK\n\nCURRENT RANK: CADET\nRANK PROGRESSION: NOT YET ACTIVE\n\nThe rank system is being prepared. Battle XP, victories, medals and ship mastery will be used for progression after this screen is connected to saved player data."
+		"FEATURES":
+			menu_content.text = "GAME FEATURES\n\n• 35 historical ship profiles\n• WWI, WWII and modern operations\n• Seven rotating battlefields\n• Cannon, torpedo, missile and air-strike combat\n• Radar, target lock and binocular aiming\n• Hospital-ship medical support\n\nMore command systems will be added in later development."
 		"SETTINGS":
-			menu_content.text = "DISPLAY SETTINGS\nGraphics preset: %s\nCamera field of view: %d°\nUse the button below to switch the visual preset." % ["HIGH" if high_graphics else "PERFORMANCE", int(camera.fov) if is_instance_valid(camera) else 62]
+			menu_content.text = "GAME SETTINGS\n\nGRAPHICS PRESET: %s\nCAMERA FIELD OF VIEW: %d°\n\nUse the button to switch the current visual preset. Audio, control layout and language options are not connected yet." % ["HIGH" if high_graphics else "PERFORMANCE", int(camera.fov) if is_instance_valid(camera) else 62]
 			menu_context_button.text = "TOGGLE GRAPHICS PRESET"
 			menu_context_button.visible = true
 		_:
