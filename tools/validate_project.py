@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILE_FILE = ROOT / "data" / "ship_profiles.json"
 MAIN_FILE = ROOT / "scripts" / "main.gd"
 SHIP_FILE = ROOT / "scripts" / "ship.gd"
+SHIP_COMPONENTS_FILE = ROOT / "scripts" / "ship_components.gd"
 AIRCRAFT_FILE = ROOT / "scripts" / "aircraft.gd"
 SHADER_FILE = ROOT / "shaders" / "ocean.gdshader"
 
@@ -60,7 +61,7 @@ def main() -> None:
         "modern missile ship details": "static func _missile_destroyer(parent: Node3D)" in components_source and "_vls(parent" in components_source and "_ciws(parent" in components_source,
         "era-specific ship materials": "static func _deck_color(era: String)" in components_source and 'if era == "WWI"' in components_source and 'elif era == "MODERN"' in components_source,
         "ocean shader": "shader_type spatial;" in shader_source,
-        "ship role silhouettes": "func _build_type_details()" in ship_source,
+        "ship role silhouettes": "static func _role(parent: Node3D" in components_source and "static func _dimensions(role: String)" in components_source,
         "enemy fleet profiles": "var profile: Dictionary = candidates[candidate_index]" in main_source and "func _start_mission(era: String) -> void:" in main_source and "func _build_enemies() -> void:" in main_source,
         "carrier airstrike": "func launch_airstrike()" in main_source and "strike_hit.emit(target)" in aircraft_source,
         "submarine dive": "func set_submerged(active: bool)" in ship_source and "func toggle_submarine_dive()" in main_source,
