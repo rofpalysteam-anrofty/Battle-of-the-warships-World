@@ -170,6 +170,15 @@ func set_submerged(active: bool) -> void:
 	var dive_tween := create_tween()
 	dive_tween.tween_property(self, "position:y", -2.4 if active else 0.0, 0.8)
 
+func reset_for_new_mission(max_health: float) -> void:
+	# Rebuild the player ship so damage effects from the previous battle are removed.
+	health = max_health
+	_destroyed = false
+	is_submerged = false
+	position.y = 0.0
+	rotation.z = 0.0
+	_rebuild_model()
+
 func take_damage(amount: float) -> void:
 	if _destroyed:
 		return
