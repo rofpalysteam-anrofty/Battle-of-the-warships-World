@@ -33,9 +33,12 @@ func set_ship_type(type_id: String, class_id: String) -> void:
 
 func _rebuild_model() -> void:
 	for child in get_children():
-		if child is MeshInstance3D:
+		if child is MeshInstance3D or child is GPUParticles3D or child is OmniLight3D:
 			remove_child(child)
 			child.queue_free()
+	_damage_fx_added = false
+	_critical_fire_added = false
+	_damage_smoke = null
 	_build_model()
 
 func _build_model() -> void:
