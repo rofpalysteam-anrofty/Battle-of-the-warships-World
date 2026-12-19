@@ -83,6 +83,13 @@ var ammo_type := "HE"
 var ammo_button: Button
 var repair_button: Button
 var repair_cooldown := 0.0
+var scope_active := false
+var scope_button: Button
+var scope_reticle: Label
+var normal_camera_zoom := 21.0
+var normal_camera_fov := 64.0
+var torpedo_spread_wide := false
+var spread_button: Button
 var camera_touch_last := Vector2.ZERO
 const MISSION_WAVES := 3
 
@@ -525,6 +532,33 @@ func _build_hud() -> void:
 	repair_button.add_theme_font_size_override("font_size", 17)
 	repair_button.pressed.connect(_activate_damage_control)
 	layer.add_child(repair_button)
+
+	scope_button = Button.new()
+	scope_button.text = "BINOCULAR VIEW"
+	scope_button.position = Vector2(820, 475)
+	scope_button.size = Vector2(190, 40)
+	scope_button.add_theme_font_size_override("font_size", 15)
+	scope_button.pressed.connect(_toggle_scope)
+	layer.add_child(scope_button)
+
+	spread_button = Button.new()
+	spread_button.text = "TORPEDO: NARROW"
+	spread_button.position = Vector2(820, 520)
+	spread_button.size = Vector2(190, 40)
+	spread_button.add_theme_font_size_override("font_size", 15)
+	spread_button.pressed.connect(_toggle_torpedo_spread)
+	layer.add_child(spread_button)
+
+	scope_reticle = Label.new()
+	scope_reticle.text = "⊕"
+	scope_reticle.position = Vector2(600, 315)
+	scope_reticle.size = Vector2(80, 80)
+	scope_reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	scope_reticle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	scope_reticle.add_theme_font_size_override("font_size", 46)
+	scope_reticle.add_theme_color_override("font_color", Color(0.72, 0.95, 1.0, 0.9))
+	scope_reticle.visible = false
+	layer.add_child(scope_reticle)
 
 	var menu_button := Button.new()
 	menu_button.text = "☰ MENU"
@@ -983,6 +1017,10 @@ func _update_hud() -> void:
 		hud.text = "%s | HULL %d%% | %s W%d/%d | %d/%d | SCORE %04d" % [player.ship_name, int(player.health), mission_era, mission_wave, MISSION_WAVES, mission_destroyed, mission_total, score]
 		throttle_label.text = "ENGINE: " + _throttle_name() + "\nSPEED: %d kn" % roundi(absf(ship_speed) * 1.94)
 		ammo_button.disabled = battle_over or not selected_ship_combat_capable
+		scope_button.disabled = battle_over
+		scope_button.text = "EXIT BINOCULAR" if scope_active else "BINOCULAR VIEW"
+		spread_button.disabled = battle_over or not selected_ship_combat_capable
+		spread_button.text = "TORPEDO: WIDE" if torpedo_spread_wide else "TORPEDO: NARROW"
 		repair_button.disabled = battle_over or repair_cooldown > 0.0 or not selected_ship_combat_capable
 		repair_button.text = "REPAIR %ds" % int(ceil(repair_cooldown)) if repair_cooldown > 0.0 else "DAMAGE CONTROL"
 		fire_button.disabled = fire_cooldown > 0.0 or battle_over or not selected_ship_combat_capable
@@ -1010,13 +1048,40 @@ func fire_torpedo() -> void:
 	if battle_over or torpedo_cooldown > 0.0:
 		return
 	torpedo_cooldown = 8.0
-	var torpedo := TorpedoScript.new()
-	torpedo.position = player.global_position + (-player.global_transform.basis.z * 8.0) + Vector3(0, 0.3, 0)
-	torpedo.direction = -player.global_transform.basis.z
-	torpedo.fired_by_player = true
-	torpedo.hit.connect(_on_torpedo_hit)
-	add_child(torpedo)
-	shells.append(torpedo)
+	var fan_angle: float = 0.30 if torpedo_spread_wide else 0.11
+	var forward: Vector3 = -player.global_transform.basis.z
+	for tube_index in range(3):
+		var spread_step: float = float(tube_index - 1)
+		var launch_direction: Vector3 = Basis(Vector3.UP, fan_angle * spread_step) * forward
+		var torpedo := TorpedoScript.new()
+		torpedo.position = player.global_position + forward * 8.0 + player.global_transform.basis.x * spread_step * 1.5 + Vector3(0, 0.3, 0)
+		torpedo.direction = launch_direction.normalized()
+		torpedo.fired_by_player = true
+		torpedo.hit.connect(_on_torpedo_hit)
+		add_child(torpedo)
+		shells.append(torpedo)
+	status_label.text = "THREE-TUBE TORPEDO SALVO • %s SPREAD" % ("WIDE" if torpedo_spread_wide else "NARROW")
+
+func _toggle_torpedo_spread() -> void:
+	torpedo_spread_wide = not torpedo_spread_wide
+	spread_button.text = "TORPEDO: WIDE" if torpedo_spread_wide else "TORPEDO: NARROW"
+	status_label.text = "TORPEDO FAN SET • %s" % ("WIDE" if torpedo_spread_wide else "NARROW")
+
+func _toggle_scope() -> void:
+	if scope_active:
+		scope_active = false
+		camera.fov = normal_camera_fov
+		camera_zoom = normal_camera_zoom
+		scope_reticle.visible = false
+	else:
+		normal_camera_fov = camera.fov
+		normal_camera_zoom = camera_zoom
+		scope_active = true
+		camera.fov = 38.0
+		camera_zoom = minf(camera_zoom, 12.0)
+		scope_reticle.visible = true
+	scope_button.text = "EXIT BINOCULAR" if scope_active else "BINOCULAR VIEW"
+	status_label.text = "BINOCULAR AIM • 2.0X OPTICAL VIEW" if scope_active else "CHASE CAMERA RESTORED"
 
 func _on_torpedo_hit(target: Node3D) -> void:
 	if not is_instance_valid(target):
