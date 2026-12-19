@@ -21,6 +21,8 @@ var ocean_time := 0.0
 var enemy_fire_timers: Dictionary = {}
 var battle_over := false
 var ship_profiles: Dictionary = {}
+var ship_catalog: Array = []
+var selected_ship_index := 9
 
 func _ready() -> void:
 	_load_ship_profiles()
@@ -84,6 +86,7 @@ func _build_player() -> void:
 	player.ship_class = "WWII"
 	player.position = Vector3(0, 0, 0)
 	add_child(player)
+	_select_ship(selected_ship_index)
 
 	camera = Camera3D.new()
 	camera.current = true
@@ -93,27 +96,24 @@ func _build_player() -> void:
 	camera.look_at(player.global_position, Vector3.UP)
 
 func _build_enemies() -> void:
-	var fleet := [
-		{"class": "WWI", "health": 125.0},
-		{"class": "WWII", "health": 110.0},
-		{"class": "MODERN", "health": 85.0},
-		{"class": "WWII", "health": 110.0},
-		{"class": "MODERN", "health": 85.0}
-	]
-	for i in range(fleet.size()):
-		var profile: Dictionary = fleet[i]
+	var enemy_indices := [0, 6, 8, 20, 28]
+	for i in range(enemy_indices.size()):
+		var profile: Dictionary = ship_catalog[enemy_indices[i]]
 		var enemy := ShipScript.new()
 		enemy.is_player = false
-		enemy.ship_name = "HOSTILE-%02d" % (i + 1)
-		enemy.ship_class = str(profile["class"])
+		enemy.ship_name = str(profile["name"])
+		enemy.set_meta("catalog_id", str(profile["id"]))
 		enemy.position = Vector3(-46.0 + i * 23.0, 0, -62.0 - (i % 2) * 24.0)
 		enemy.rotation.y = PI
 		enemy.health = float(profile["health"])
+		enemy.move_speed = float(profile["speed"])
+		enemy.cannon_damage = float(profile["cannon_damage"])
+		enemy.torpedo_damage = float(profile["torpedo_damage"])
 		enemy.destroyed.connect(_on_enemy_destroyed)
 		add_child(enemy)
+		enemy.set_ship_type(str(profile["role"]), str(profile["era"]))
 		enemies.append(enemy)
 		enemy_fire_timers[enemy.get_instance_id()] = 1.5 + float(i) * 0.7
-
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -157,6 +157,8 @@ func _build_hud() -> void:
 	_add_class_button(layer, "WWI", Vector2(370, 52))
 	_add_class_button(layer, "WWII", Vector2(470, 52))
 	_add_class_button(layer, "MODERN", Vector2(570, 52))
+	_add_ship_select_button(layer, "◀ SHIP", Vector2(690, 52), -1)
+	_add_ship_select_button(layer, "SHIP ▶", Vector2(800, 52), 1)
 
 	var controls := Label.new()
 	controls.text = "MOVE: WASD / ARROWS     AIM: SHIP DIRECTION"
@@ -177,6 +179,11 @@ func _load_ship_profiles() -> void:
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if parsed is Dictionary:
 		ship_profiles = parsed
+		var catalog_value: Variant = parsed.get("ships", [])
+		if catalog_value is Array:
+			ship_catalog = catalog_value
+		if ship_catalog.size() < 35:
+			push_error("Ship catalogue must contain at least 35 entries.")
 	else:
 		push_error("Ship profile JSON is invalid.")
 
@@ -188,18 +195,32 @@ func _add_class_button(layer: CanvasLayer, class_id: String, at: Vector2) -> voi
 	btn.pressed.connect(func() -> void: _select_ship_class(class_id))
 	layer.add_child(btn)
 
+func _add_ship_select_button(layer: CanvasLayer, caption: String, at: Vector2, step: int) -> void:
+	var btn := Button.new()
+	btn.text = caption
+	btn.position = at
+	btn.size = Vector2(100, 42)
+	btn.pressed.connect(func() -> void: _select_ship(selected_ship_index + step))
+	layer.add_child(btn)
+
 func _select_ship_class(class_id: String) -> void:
-	if battle_over or not is_instance_valid(player):
+	for i in range(ship_catalog.size()):
+		if str(ship_catalog[i]["era"]) == class_id:
+			_select_ship(i)
+			return
+
+func _select_ship(index: int) -> void:
+	if battle_over or not is_instance_valid(player) or ship_catalog.is_empty():
 		return
-	var profile: Dictionary = ship_profiles.get(class_id, {})
-	if profile.is_empty():
-		push_warning("Unknown ship class: " + class_id)
-		return
-	player.set_ship_class(class_id)
-	player.move_speed = float(profile.get("speed", 13.0))
-	player.cannon_damage = float(profile.get("cannon_damage", 35.0))
-	player.torpedo_damage = float(profile.get("torpedo_damage", 55.0))
-	status_label.text = "%s CLASS SELECTED" % class_id
+	selected_ship_index = posmod(index, ship_catalog.size())
+	var profile: Dictionary = ship_catalog[selected_ship_index]
+	player.ship_name = str(profile["name"])
+	player.set_ship_type(str(profile["role"]), str(profile["era"]))
+	player.health = float(profile["health"])
+	player.move_speed = float(profile["speed"])
+	player.cannon_damage = float(profile["cannon_damage"])
+	player.torpedo_damage = float(profile["torpedo_damage"])
+	status_label.text = "%s | %s" % [profile["name"], profile["era"]]
 func _add_move_button(layer: CanvasLayer, caption: String, at: Vector2, direction: Vector2) -> void:
 	var btn := Button.new()
 	btn.text = caption
@@ -288,7 +309,7 @@ func _on_enemy_destroyed(enemy: Node3D) -> void:
 
 func _update_hud() -> void:
 	if is_instance_valid(player):
-		hud.text = "DESTINY [%s]  |  HULL %d%%  |  HOSTILES %d  |  SCORE %04d" % [player.ship_class, int(player.health), enemies.size(), score]
+		hud.text = "%s  |  HULL %d%%  |  HOSTILES %d  |  SCORE %04d" % [player.ship_name, int(player.health), enemies.size(), score]
 		fire_button.disabled = fire_cooldown > 0.0
 		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over
 
