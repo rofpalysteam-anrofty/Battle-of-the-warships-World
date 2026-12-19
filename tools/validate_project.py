@@ -81,6 +81,8 @@ def main() -> None:
         "critical hull fire": "func _add_critical_fire() -> void:" in ship_source and "CriticalFireGlow" in ship_source and "hull_ratio <= 0.25" in ship_source,
         "explosion shockwave": "TorusMesh.new()" in (ROOT / "scripts" / "explosion.gd").read_text(encoding="utf-8") and "_shockwave.scale" in (ROOT / "scripts" / "explosion.gd").read_text(encoding="utf-8"),
         "torpedo water wake": "TorpedoWake" in (ROOT / "scripts" / "torpedo.gd").read_text(encoding="utf-8") and "wake_process.color" in (ROOT / "scripts" / "torpedo.gd").read_text(encoding="utf-8"),
+        "ship foam wake": "func _add_ship_wake() -> void:" in ship_source and "ShipWake" in ship_source,
+        "cannon water splash": "func _spawn_water_splash() -> void:" in (ROOT / "scripts" / "shell.gd").read_text(encoding="utf-8") and "ShellWaterSplash" in (ROOT / "scripts" / "shell.gd").read_text(encoding="utf-8"),
     }
     failed = [label for label, passed in checks.items() if not passed]
     if failed:
