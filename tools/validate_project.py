@@ -70,6 +70,8 @@ def main() -> None:
         "guided missile script": (ROOT / "scripts" / "missile.gd").exists() and "func tick(delta: float)" in (ROOT / "scripts" / "missile.gd").read_text(encoding="utf-8"),
         "player guided missiles": "func fire_guided_missile() -> void:" in main_source and "missile_cooldown = 14.0" in main_source,
         "enemy guided missile AI": "enemy_missile_timers" in main_source and "func _on_enemy_missile_hit(" in main_source,
+        "radar scan": "func radar_scan() -> void:" in main_source and "radar_cooldown = 8.0" in main_source and "RADAR SCAN" in main_source,
+        "automatic missile point defense": "func _update_point_defense() -> void:" in main_source and "intercepted_missiles += 1" in main_source,
         "manual target lock": "func lock_next_target() -> void:" in main_source and 'lock_btn.text = "LOCK TARGET"' in main_source and "locked_target = candidates[(current_index + 1) % candidates.size()]" in main_source,
     }
     failed = [label for label, passed in checks.items() if not passed]
