@@ -304,3 +304,4 @@ func _spawn_explosion(at: Vector3, tint: Color) -> void:
 	blast.tint = tint
 	blast.global_position = at
 	add_child(blast)
+	shells.append(blast)
