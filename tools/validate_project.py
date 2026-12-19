@@ -80,7 +80,7 @@ def main() -> None:
         "ship selection": "func _select_ship(index: int)" in main_source,
         "class selection": "func _select_ship_class(class_id: String)" in main_source,
         "ship model rebuild": "func _rebuild_model()" in ship_source,
-        "modular procedural shipyard": "ShipComponents.build(self, ship_type, ship_class, is_player)" in ship_source and "static func build(parent: Node3D" in components_source,
+        "modular procedural shipyard": "ShipComponents.build(self, ship_type, ship_class, is_player, ship_name)" in ship_source and "static func build(parent: Node3D" in components_source and "static func _johnston_dd557(parent: Node3D)" in components_source,
         "carrier flight deck": "static func _carrier(parent: Node3D)" in components_source and "_aircraft(parent" in components_source and "_landing_marks" in components_source,
         "submarine visual details": "static func _submarine(parent: Node3D" in components_source and "_periscope(parent" in components_source and "_sonar_dome(parent" in components_source,
         "modern missile ship details": "static func _missile_destroyer(parent: Node3D)" in components_source and "_vls(parent" in components_source and "_ciws(parent" in components_source,
