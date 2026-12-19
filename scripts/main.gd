@@ -4,6 +4,7 @@ const ShipScript = preload("res://scripts/ship.gd")
 const ShellScript = preload("res://scripts/shell.gd")
 const TorpedoScript = preload("res://scripts/torpedo.gd")
 const ExplosionScript = preload("res://scripts/explosion.gd")
+const AircraftScript = preload("res://scripts/aircraft.gd")
 
 var player: Node3D
 var camera: Camera3D
@@ -15,6 +16,8 @@ var fire_button: Button
 var move_vector := Vector2.ZERO
 var fire_cooldown := 0.0
 var torpedo_cooldown := 0.0
+var airstrike_cooldown := 0.0
+var airstrike_button: Button
 var torpedo_button: Button
 var score := 0
 var ocean_time := 0.0
@@ -37,6 +40,7 @@ func _process(delta: float) -> void:
 	ocean_time += delta
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	torpedo_cooldown = maxf(0.0, torpedo_cooldown - delta)
+	airstrike_cooldown = maxf(0.0, airstrike_cooldown - delta)
 	_update_player(delta)
 	_update_camera(delta)
 	_update_enemy_ai(delta)
@@ -148,6 +152,15 @@ func _build_hud() -> void:
 	torpedo.pressed.connect(fire_torpedo)
 	layer.add_child(torpedo)
 	torpedo_button = torpedo
+
+	var airstrike := Button.new()
+	airstrike.text = "AIR STRIKE"
+	airstrike.position = Vector2(1040, 400)
+	airstrike.size = Vector2(190, 70)
+	airstrike.add_theme_font_size_override("font_size", 21)
+	airstrike.pressed.connect(launch_airstrike)
+	layer.add_child(airstrike)
+	airstrike_button = airstrike
 
 	var class_label := Label.new()
 	class_label.text = "SELECT CLASS"
@@ -312,6 +325,7 @@ func _update_hud() -> void:
 		hud.text = "%s  |  HULL %d%%  |  HOSTILES %d  |  SCORE %04d" % [player.ship_name, int(player.health), enemies.size(), score]
 		fire_button.disabled = fire_cooldown > 0.0
 		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over
+		airstrike_button.disabled = airstrike_cooldown > 0.0 or battle_over or not _selected_ship_can_launch_aircraft()
 
 func fire_torpedo() -> void:
 	if battle_over or torpedo_cooldown > 0.0:
@@ -340,3 +354,37 @@ func _spawn_explosion(at: Vector3, tint: Color) -> void:
 	blast.global_position = at
 	add_child(blast)
 	shells.append(blast)
+
+
+func _selected_ship_can_launch_aircraft() -> bool:
+	if ship_catalog.is_empty():
+		return false
+	var profile: Dictionary = ship_catalog[selected_ship_index]
+	return str(profile.get("role", "")) in ["aircraft_carrier", "amphibious_assault"]
+
+func launch_airstrike() -> void:
+	if battle_over or airstrike_cooldown > 0.0 or enemies.is_empty() or not _selected_ship_can_launch_aircraft():
+		return
+	var target: Node3D = enemies[0]
+	var nearest := player.global_position.distance_to(target.global_position)
+	for enemy in enemies:
+		var distance := player.global_position.distance_to(enemy.global_position)
+		if distance < nearest:
+			nearest = distance
+			target = enemy
+	var aircraft := AircraftScript.new()
+	aircraft.target = target
+	aircraft.damage = 45.0
+	aircraft.global_position = player.global_position + Vector3(0, 10, 8)
+	aircraft.strike_hit.connect(_on_airstrike_hit)
+	add_child(aircraft)
+	shells.append(aircraft)
+	airstrike_cooldown = 18.0
+
+func _on_airstrike_hit(target: Node3D) -> void:
+	if not is_instance_valid(target) or target not in enemies:
+		return
+	_spawn_explosion(target.global_position + Vector3.UP * 1.5, Color(1.0, 0.68, 0.18))
+	target.take_damage(45.0)
+	if target.health <= 0.0:
+		score += 175
