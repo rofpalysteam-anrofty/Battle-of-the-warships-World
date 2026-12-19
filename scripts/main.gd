@@ -7,6 +7,7 @@ const ExplosionScript = preload("res://scripts/explosion.gd")
 const AircraftScript = preload("res://scripts/aircraft.gd")
 const MissileScript = preload("res://scripts/missile.gd")
 const RadarScript = preload("res://scripts/radar_display.gd")
+const MedicalSupportScript = preload("res://scripts/medical_support.gd")
 
 var player: Node3D
 var camera: Camera3D
@@ -15,6 +16,12 @@ var shells: Array[Node3D] = []
 var hud: Label
 var status_label: Label
 var ship_lore_label: Label
+var medical_button: Button
+var medical_status_label: Label
+var medical_support: Node3D
+var medical_support_enabled := true
+var player_max_health := 100.0
+var selected_ship_combat_capable := true
 var fire_button: Button
 var move_vector := Vector2.ZERO
 var fire_cooldown := 0.0
@@ -127,6 +134,8 @@ func _build_player() -> void:
 	player.is_player = true
 	player.ship_name = "WNS DESTINY"
 	player.ship_class = "WWII"
+	if not ship_catalog.is_empty():
+		player_max_health = float(ship_catalog[selected_ship_index].get("health", 100.0))
 	player.position = Vector3(0, 0, 0)
 	add_child(player)
 
@@ -163,15 +172,15 @@ func _start_mission(era: String) -> void:
 	enemy_missile_timers.clear()
 	var candidates: Array = []
 	for profile in ship_catalog:
-		if str(profile.get("era", "")) == era:
+		if str(profile.get("era", "")) == era and bool(profile.get("combat_capable", true)):
 			candidates.append(profile)
 	if candidates.is_empty():
 		status_label.text = "NO SHIPS AVAILABLE FOR " + era
 		return
 	# Restore the selected ship and clear temporary combat states for a fresh mission.
 	if is_instance_valid(player) and not ship_catalog.is_empty():
-		var player_profile: Dictionary = ship_catalog[selected_ship_index]
-		player.reset_for_new_mission(float(player_profile["health"]))
+		player.reset_for_new_mission(player_max_health)
+		_refresh_medical_support()
 		player.position = Vector3.ZERO
 		player.rotation = Vector3.ZERO
 	fire_cooldown = 0.0
@@ -311,6 +320,20 @@ func _build_hud() -> void:
 	layer.add_child(missile_btn)
 	missile_button = missile_btn
 
+	medical_button = Button.new()
+	medical_button.text = "MEDIC SUPPORT: ON"
+	medical_button.position = Vector2(820, 280)
+	medical_button.size = Vector2(190, 58)
+	medical_button.add_theme_font_size_override("font_size", 17)
+	medical_button.pressed.connect(_toggle_medical_support)
+	layer.add_child(medical_button)
+	medical_status_label = Label.new()
+	medical_status_label.position = Vector2(820, 340)
+	medical_status_label.size = Vector2(190, 42)
+	medical_status_label.add_theme_font_size_override("font_size", 13)
+	medical_status_label.text = "FIELD HOSPITAL STANDBY"
+	layer.add_child(medical_status_label)
+
 	var radar_btn := Button.new()
 	radar_btn.text = "RADAR SCAN"
 	radar_btn.position = Vector2(820, 195)
@@ -403,11 +426,14 @@ func _select_ship(index: int) -> void:
 	selected_ship_index = posmod(index, ship_catalog.size())
 	var profile: Dictionary = ship_catalog[selected_ship_index]
 	player.ship_name = str(profile["name"])
+	selected_ship_combat_capable = bool(profile.get("combat_capable", true))
+	player_max_health = float(profile["health"])
 	player.set_ship_type(str(profile["role"]), str(profile["era"]))
 	player.health = float(profile["health"])
 	player.move_speed = float(profile["speed"])
 	player.cannon_damage = float(profile["cannon_damage"])
 	player.torpedo_damage = float(profile["torpedo_damage"])
+	_refresh_medical_support()
 	status_label.text = "%s | %s | %s" % [profile["name"], profile["era"], profile["country"]]
 	ship_lore_label.text = "%s  •  %s\n%s\n%s" % [profile["vessel_type"], "COMBAT SHIP" if profile["combat_capable"] else "NON-COMBAT VESSEL", profile["war_context"], profile["historical_story"]]
 func _add_move_button(layer: CanvasLayer, caption: String, at: Vector2, direction: Vector2) -> void:
@@ -440,6 +466,9 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(player.global_position + Vector3(0, 1.5, 0), Vector3.UP)
 
 func fire_cannon() -> void:
+	if not selected_ship_combat_capable:
+		status_label.text = "NON-COMBAT VESSEL • WEAPONS UNAVAILABLE"
+		return
 	if battle_over and player.health <= 0.0:
 		get_tree().reload_current_scene()
 		return
@@ -605,7 +634,7 @@ func _advance_mission_wave() -> void:
 	mission_wave += 1
 	var candidates: Array = []
 	for profile in ship_catalog:
-		if str(profile.get("era", "")) == mission_era:
+		if str(profile.get("era", "")) == mission_era and bool(profile.get("combat_capable", true)):
 			candidates.append(profile)
 	if candidates.is_empty():
 		return
@@ -639,24 +668,28 @@ func _advance_mission_wave() -> void:
 func _update_hud() -> void:
 	if is_instance_valid(player):
 		hud.text = "%s | HULL %d%% | %s W%d/%d | %d/%d | SCORE %04d" % [player.ship_name, int(player.health), mission_era, mission_wave, MISSION_WAVES, mission_destroyed, mission_total, score]
-		fire_button.disabled = fire_cooldown > 0.0
-		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over
-		airstrike_button.disabled = airstrike_cooldown > 0.0 or battle_over or not _selected_ship_can_launch_aircraft()
+		fire_button.disabled = fire_cooldown > 0.0 or battle_over or not selected_ship_combat_capable
+		torpedo_button.disabled = torpedo_cooldown > 0.0 or battle_over or not selected_ship_combat_capable
+		airstrike_button.disabled = airstrike_cooldown > 0.0 or battle_over or not selected_ship_combat_capable or not _selected_ship_can_launch_aircraft()
 		dive_button.disabled = battle_over or player.ship_type != "submarine"
-		sonar_button.disabled = battle_over or sonar_cooldown > 0.0 or player.ship_type != "submarine"
-		defense_button.disabled = battle_over or defense_cooldown > 0.0 or not _selected_ship_can_defend()
+		sonar_button.disabled = battle_over or sonar_cooldown > 0.0 or player.ship_type != "submarine" or not selected_ship_combat_capable
+		defense_button.disabled = battle_over or defense_cooldown > 0.0 or not selected_ship_combat_capable or not _selected_ship_can_defend()
 		defense_button.text = "AA ACTIVE %ds" % int(ceil(defense_time_left)) if defense_time_left > 0.0 else "AA DEFENSE"
 		target_lock_button.disabled = battle_over or enemies.is_empty()
 		target_lock_button.text = "LOCK: %s" % locked_target.ship_name if is_instance_valid(locked_target) else "LOCK TARGET"
-		missile_button.disabled = battle_over or missile_cooldown > 0.0 or not _selected_ship_can_launch_missiles()
+		missile_button.disabled = battle_over or missile_cooldown > 0.0 or not selected_ship_combat_capable or not _selected_ship_can_launch_missiles()
 		radar_button.disabled = battle_over or radar_cooldown > 0.0
 		radar_button.text = "RADAR %ds" % int(ceil(radar_cooldown)) if radar_cooldown > 0.0 else "RADAR SCAN"
+		medical_button.text = "MEDIC SUPPORT: ON" if medical_support_enabled else "MEDIC SUPPORT: OFF"
+		medical_status_label.text = "FIELD HOSPITAL • REPAIR ACTIVE" if is_instance_valid(medical_support) else ("FIELD HOSPITAL • STANDBY" if medical_support_enabled else "SUPPORT DISABLED")
 		if player.ship_type == "submarine":
 			dive_button.text = "SURFACE" if player.is_submerged else "DIVE"
 		else:
 			dive_button.text = "SUBMARINE ONLY"
 
 func fire_torpedo() -> void:
+	if not selected_ship_combat_capable:
+		return
 	if battle_over or torpedo_cooldown > 0.0:
 		return
 	torpedo_cooldown = 8.0
@@ -707,6 +740,26 @@ func _spawn_explosion(at: Vector3, tint: Color) -> void:
 	add_child(blast)
 	shells.append(blast)
 
+
+func _toggle_medical_support() -> void:
+	medical_support_enabled = not medical_support_enabled
+	_refresh_medical_support()
+	status_label.text = "HOSPITAL SHIP SUPPORT REQUESTED" if medical_support_enabled else "HOSPITAL SHIP SUPPORT WITHDRAWN"
+
+func _refresh_medical_support() -> void:
+	if is_instance_valid(medical_support):
+		medical_support.queue_free()
+		medical_support = null
+	if not medical_support_enabled or not is_instance_valid(player):
+		return
+	medical_support = MedicalSupportScript.new()
+	medical_support.configure(player, player_max_health)
+	medical_support.healed.connect(_on_medical_support_healed)
+	add_child(medical_support)
+
+func _on_medical_support_healed(amount: float, current_health: float, maximum_health: float) -> void:
+	if is_instance_valid(medical_status_label):
+		medical_status_label.text = "MEDIC +%d HP • %d/%d" % [roundi(amount), roundi(current_health), roundi(maximum_health)]
 
 func sonar_ping() -> void:
 	if battle_over or sonar_cooldown > 0.0 or player.ship_type != "submarine":
@@ -773,6 +826,8 @@ func _selected_ship_can_launch_aircraft() -> bool:
 	return str(profile.get("role", "")) in ["aircraft_carrier", "amphibious_assault"]
 
 func launch_airstrike() -> void:
+	if not selected_ship_combat_capable:
+		return
 	if battle_over or airstrike_cooldown > 0.0 or enemies.is_empty() or not _selected_ship_can_launch_aircraft():
 		return
 	var target: Node3D = enemies[0]
@@ -883,6 +938,8 @@ func _selected_ship_can_launch_missiles() -> bool:
 	return str(ship_catalog[selected_ship_index].get("role", "")) == "missile_destroyer"
 
 func fire_guided_missile() -> void:
+	if not selected_ship_combat_capable:
+		return
 	if battle_over or missile_cooldown > 0.0 or enemies.is_empty() or not _selected_ship_can_launch_missiles():
 		return
 	var target: Node3D = locked_target if is_instance_valid(locked_target) else _get_nearest_enemy(220.0)
