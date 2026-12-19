@@ -530,7 +530,7 @@ func _update_enemy_ai(delta: float) -> void:
 	for enemy in enemies.duplicate():
 		if not is_instance_valid(enemy):
 			continue
-		var key := enemy.get_instance_id()
+		var key: int = enemy.get_instance_id()
 		enemy_fire_timers[key] = float(enemy_fire_timers.get(key, 2.0)) - delta
 		var to_player: Vector3 = player.global_position - enemy.global_position
 		var distance_to_player := to_player.length()
