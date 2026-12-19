@@ -143,9 +143,9 @@ func _build_player() -> void:
 
 	camera = Camera3D.new()
 	camera.current = true
-	camera.fov = 68
+	camera.fov = 62
 	add_child(camera)
-	camera.global_position = Vector3(0, 11, 19)
+	camera.global_position = Vector3(0, 8, 14)
 	camera.look_at(player.global_position, Vector3.UP)
 
 func _build_enemies() -> void:
@@ -481,7 +481,7 @@ func _update_player(delta: float) -> void:
 		fire_cannon()
 
 func _update_camera(delta: float) -> void:
-	var desired := player.global_position + player.global_transform.basis * Vector3(0, 10, 19)
+	var desired := player.global_position + player.global_transform.basis * Vector3(0, 8, 14)
 	camera.global_position = camera.global_position.lerp(desired, minf(1.0, delta * 3.0))
 	camera.look_at(player.global_position + Vector3(0, 1.5, 0), Vector3.UP)
 
