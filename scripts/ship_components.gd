@@ -25,6 +25,7 @@ static func build(parent: Node3D, role: String, era: String, player_owned: bool)
 	_role(parent, role, era)
 	_life_gear(parent, size)
 	_navigation_lights(parent, size)
+	_surface_detail(parent, size, era, role)
 	return hull_mat
 
 static func _dimensions(role: String) -> Vector3:
@@ -398,6 +399,43 @@ static func _navigation_lights(parent: Node3D, size: Vector3) -> void:
 static func _armor(parent: Node3D, width: float, length: float) -> void:
 	for side in [-1.0, 1.0]:
 		_box(parent, Vector3(0.12, 0.58, length * 0.82), Vector3(side * width * 0.48, 0.05, 0), _mat(Color(0.20, 0.24, 0.24)))
+
+static func _surface_detail(parent: Node3D, size: Vector3, era: String, role: String) -> void:
+	# Fine hull strakes, portholes, deck fittings and safety rails add scale cues
+	# without replacing the silhouette or adding expensive texture maps.
+	var hull_accent := _mat(Color(0.045, 0.075, 0.085), 0.68, 0.72)
+	var porthole := _mat(Color(0.025, 0.055, 0.075), 0.25, 0.22)
+	var rail_mat := _mat(Color(0.48, 0.54, 0.55), 0.72, 0.38)
+	var deck_fitting := _mat(Color(0.26, 0.31, 0.32), 0.62, 0.52)
+	for side in [-1.0, 1.0]:
+		# Subtle painted waterline and a narrow rubbing strake.
+		_box(parent, Vector3(0.035, 0.075, size.z * 0.70), Vector3(side * size.x * 0.455, -0.18, 0), _mat(Color(0.12, 0.20, 0.23), 0.35, 0.76))
+		_box(parent, Vector3(0.045, 0.055, size.z * 0.58), Vector3(side * size.x * 0.465, 0.32, 0), hull_accent)
+		# Small dark portholes along the upper hull.
+		if role not in ["submarine", "patrol_boat"]:
+			for index in range(7):
+				var z := -size.z * 0.30 + float(index) * size.z * 0.10
+				var hole := MeshInstance3D.new()
+				var sphere := SphereMesh.new()
+				sphere.radius = 0.055
+				sphere.height = 0.11
+				hole.mesh = sphere
+				hole.position = Vector3(side * size.x * 0.46, 0.48, z)
+				hole.material_override = porthole
+				parent.add_child(hole)
+		# Fine guard rails with evenly spaced stanchions.
+		var rail_x := side * size.x * 0.39
+		for index in range(9):
+			var z := -size.z * 0.37 + float(index) * size.z * 0.0925
+			_cylinder(parent, 0.025, 0.025, 0.34, Vector3(rail_x, 1.22, z), rail_mat)
+		_cylinder(parent, 0.025, 0.025, size.z * 0.76, Vector3(rail_x, 1.39, 0), rail_mat, PI / 2.0)
+		# Mooring bollards and small deck equipment.
+		for z in [-size.z * 0.34, size.z * 0.34]:
+			_cylinder(parent, 0.10, 0.12, 0.16, Vector3(side * size.x * 0.32, 1.12, z), deck_fitting)
+	# Bow anchor housings and stern fittings.
+	for side in [-1.0, 1.0]:
+		_cylinder(parent, 0.12, 0.15, 0.16, Vector3(side * size.x * 0.28, 0.52, -size.z * 0.43), hull_accent, PI / 2.0)
+		_box(parent, Vector3(0.34, 0.08, 0.28), Vector3(side * size.x * 0.27, 1.10, size.z * 0.40), deck_fitting)
 
 static func _deck_color(era: String) -> Color:
 	match era:
