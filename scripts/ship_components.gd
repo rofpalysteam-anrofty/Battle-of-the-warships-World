@@ -300,6 +300,23 @@ static func _johnston_dd557(parent: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		for z in [-1.0, 0.0, 1.0]:
 			_cylinder(parent, 0.07, 0.09, 0.18, Vector3(side * 1.48, 1.35, z), _mat(YELLOW))
+	# Underwater running gear: twin shafts, four-blade propellers and a stern rudder.
+	_johnston_underwater_gear(parent)
+	# Hull-side anchor recesses and small service doors.
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.08, 0.34, 0.52), Vector3(side * 1.73, 0.05, -5.95), _mat(DARK))
+		_box(parent, Vector3(0.07, 0.24, 0.34), Vector3(side * 1.76, 0.30, 2.15), _mat(MID))
+
+static func _johnston_underwater_gear(parent: Node3D) -> void:
+	for side in [-1.0, 1.0]:
+		_cylinder(parent, 0.075, 0.075, 2.15, Vector3(side * 0.78, -0.43, 4.75), _mat(DARK), PI / 2.0)
+		_cylinder(parent, 0.30, 0.34, 0.12, Vector3(side * 0.78, -0.43, 5.85), _mat(MID), PI / 2.0)
+		for blade in range(4):
+			var angle := TAU * float(blade) / 4.0
+			var blade_part := _box(parent, Vector3(0.10, 0.42, 0.16), Vector3(side * 0.78 + cos(angle) * 0.20, -0.43 + sin(angle) * 0.20, 5.90), _mat(YELLOW))
+			blade_part.rotation.z = angle
+	_box(parent, Vector3(0.16, 1.10, 0.95), Vector3(0, -0.38, 6.35), _mat(DARK))
+	_box(parent, Vector3(0.10, 0.82, 0.60), Vector3(0, -0.42, 6.92), _mat(MID))
 
 static func _johnston_5inch_mount(parent: Node3D, at: Vector3, index: int) -> void:
 	var base := _cylinder(parent, 0.39, 0.44, 0.30, at, _mat(DARK))
