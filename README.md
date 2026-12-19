@@ -7,7 +7,7 @@ An original 3D naval-combat game prototype for Android, built with Godot 4.
 - Keyboard controls for desktop testing and on-screen touch controls for mobile.
 - AI target ships, cannon and torpedo projectiles, hit points, and a simple battle HUD.
 - The requested 35-vessel historical catalogue: 10 WWI, 12 WWII, and 13 modern-era vessels, each with country, vessel type, conflict context, historical story, and game balance stats.
-- Civilian, logistics, research, icebreaker, hospital, and energy vessels are marked non-combat and receive zero weapon damage in the current combat prototype.
+- The 35-vessel catalogue contains famous combat warships across WWI, WWII, and modern eras, plus exactly two non-combat hospital ships: HMHS Britannic and USNS Mercy. Civilian passenger, cargo, research, icebreaker, and energy vessels are excluded.
 - Selectable individual ship profiles with different speed, health, cannon damage, torpedo damage, and role-based procedural silhouettes.
 - Expanding cannon and torpedo impact effects, plus a sinking animation when a ship is destroyed.
 - Procedurally generated placeholder ship geometry and an animated ocean shader.
@@ -44,7 +44,7 @@ The requested ~224 MB APK size is a content target, not a guaranteed build size.
 
 ## Medical and repair support
 
-- HMHS Britannic and USNS Mercy use a dedicated hospital-ship model with white hull/superstructure and red-cross markings; both remain non-combat vessels.
+- HMHS Britannic and USNS Mercy use a dedicated hospital-ship model with white hull/superstructure and red-cross markings; both remain the only non-combat vessels in the catalogue.
 - Enemy waves only include entries marked `combat_capable`, so passenger, cargo, hospital, research, icebreaker, and energy vessels are no longer spawned as hostile warships.
 - The **MEDIC SUPPORT** control deploys or recalls an allied hospital ship. It follows the player and restores up to 7% of maximum hull health every four seconds while within support range. Healing never exceeds maximum hull health.
 - A green expanding pulse and a medical beacon indicate each repair. The effect is a game mechanic and does not imply the historical vessel was an armed escort.
