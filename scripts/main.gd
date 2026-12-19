@@ -167,6 +167,21 @@ func _start_mission(era: String) -> void:
 	if candidates.is_empty():
 		status_label.text = "NO SHIPS AVAILABLE FOR " + era
 		return
+	# Restore the selected ship and clear temporary combat states for a fresh mission.
+	if is_instance_valid(player) and not ship_catalog.is_empty():
+		var player_profile: Dictionary = ship_catalog[selected_ship_index]
+		player.reset_for_new_mission(float(player_profile["health"]))
+		player.position = Vector3.ZERO
+		player.rotation = Vector3.ZERO
+	fire_cooldown = 0.0
+	torpedo_cooldown = 0.0
+	airstrike_cooldown = 0.0
+	sonar_cooldown = 0.0
+	defense_cooldown = 0.0
+	defense_time_left = 0.0
+	missile_cooldown = 0.0
+	radar_cooldown = 0.0
+	ciws_cooldown = 0.0
 	mission_total = mini(5, candidates.size()) * MISSION_WAVES
 	for i in range(mini(5, candidates.size())):
 		var candidate_index := 0 if mini(5, candidates.size()) == 1 else int(round(float(i) * float(candidates.size() - 1) / float(mini(5, candidates.size()) - 1)))
