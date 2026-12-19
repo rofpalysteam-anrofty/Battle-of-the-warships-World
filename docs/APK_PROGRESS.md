@@ -1,6 +1,6 @@
 # Android APK readiness tracker
 
-**Current estimate: 52% toward the first installable Android debug APK.**
+**Current estimate: 59% toward the first installable Android debug APK.**
 
 This is a milestone-weighted estimate, not a prediction of elapsed time and not a claim that an APK already exists. It tracks the first installable test build; a polished release with final art, audio, optimization, signing, and store preparation is a larger goal.
 
@@ -8,10 +8,10 @@ This is a milestone-weighted estimate, not a prediction of elapsed time and not 
 |---|---:|---:|---:|
 | Core playable prototype and requested ship catalogue | 45% | 70% | 31.5% |
 | Automated data, Godot import, and main-scene validation | 20% | 100% | 20% |
-| Android export configuration (preset, package ID, SDK/template readiness) | 15% | 0% | 0% |
+| Android export configuration (preset and automated SDK/template setup) | 15% | 50% | 7.5% |
 | Successful APK export and artifact verification | 10% | 0% | 0% |
 | Install and smoke-test on a real Android device | 10% | 0% | 0% |
-| **Total** | **100%** |  | **51.5% ≈ 52%** |
+| **Total** | **100%** |  | **59%** |
 
 ## Verified now
 
@@ -19,6 +19,8 @@ This is a milestone-weighted estimate, not a prediction of elapsed time and not 
 - The Python project-data validation passes.
 - GitHub Actions run [50492507095](https://github.com/rofpalysteam-anrofty/Battle-of-the-warships-World/actions/runs/50492507095) completed successfully. Its Godot import and main-scene launch steps both passed with script/engine-error log checks.
 - The project targets Godot 4 and the GL Compatibility renderer, with landscape orientation configured.
+- An Android debug export preset now exists with package ID `com.rofpalysteam.battleofthewarshipsworld` and 64-bit ARM selected.
+- An Android GitHub Actions workflow now installs Java, Android SDK components, and Godot export templates, then attempts a debug APK export and artifact upload. Its first run is pending; this setup is only partially credited until the APK is produced.
 
 ## Still required before an APK exists
 
