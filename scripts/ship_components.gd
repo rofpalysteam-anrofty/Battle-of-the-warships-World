@@ -329,6 +329,14 @@ static func _johnston_signal_details(parent: Node3D) -> void:
 		_box(parent, Vector3(0.16, 0.14, 0.16), Vector3(side * 1.42, 2.34, 1.15), _mat(YELLOW))
 		_cylinder(parent, 0.13, 0.16, 0.18, Vector3(side * 1.38, 1.12, -5.85), _mat(DARK))
 		_cylinder(parent, 0.07, 0.09, 0.20, Vector3(side * 1.38, 1.28, -5.85), _mat(LIGHT))
+	# Narrow bridge-side access ladders with evenly spaced metal rungs.
+	var ladder_mat := _mat(Color(0.43, 0.49, 0.50), 0.78, 0.42)
+	for side in [-1.0, 1.0]:
+		for rail_offset in [-0.13, 0.13]:
+			var ladder_rail := _box(parent, Vector3(0.035, 0.82, 0.035), Vector3(side * 1.13 + rail_offset, 2.05, 1.60), ladder_mat)
+			ladder_rail.rotation.z = side * -0.08
+		for rung in range(6):
+			_box(parent, Vector3(0.30, 0.035, 0.045), Vector3(side * 1.13, 1.72 + float(rung) * 0.13, 1.60), ladder_mat)
 	# Fletcher-class hull strakes, access plates and scupper openings for side-on inspection.
 	var plate_mat := _mat(Color(0.12, 0.17, 0.19), 0.58, 0.72)
 	var seam_mat := _mat(Color(0.34, 0.39, 0.39), 0.48, 0.78)
