@@ -21,11 +21,11 @@ def validate_johnston_weapon_layout(source: str) -> None:
         "static func _johnston_dd557(parent: Node3D) -> void:", 1
     )[1].split("static func _johnston_signal_details", 1)[0]
 
-    gun_array = re.search(r"var gun_positions := \\[([^\\]]+)\\]", block)
-    gun_positions = (
-        [float(value.strip()) for value in gun_array.group(1).split(",")]
-        if gun_array else []
+    gun_array = (
+        block.split("var gun_positions := [", 1)[1].split("]", 1)[0]
+        if "var gun_positions := [" in block else ""
     )
+    gun_positions = [float(value.strip()) for value in gun_array.split(",") if value.strip()]
     if gun_positions != [-5.7, -3.0, 0.2, 3.45, 5.65]:
         raise SystemExit(f"USS Johnston must have five correctly spaced 5-inch mounts: {gun_positions}")
 
