@@ -353,14 +353,21 @@ static func _johnston_signal_details(parent: Node3D) -> void:
 static func _johnston_underwater_gear(parent: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		_cylinder(parent, 0.075, 0.075, 2.15, Vector3(side * 0.78, -0.43, 4.75), _mat(DARK), PI / 2.0)
+		# Shaft strut fairings brace each propeller shaft to the hull underside.
+		var strut := _box(parent, Vector3(0.13, 0.56, 0.22), Vector3(side * 0.78, -0.17, 4.92), _mat(MID))
+		strut.rotation.z = side * 0.20
 		_cylinder(parent, 0.30, 0.34, 0.12, Vector3(side * 0.78, -0.43, 5.85), _mat(MID), PI / 2.0)
+		_cylinder(parent, 0.12, 0.08, 0.20, Vector3(side * 0.78, -0.43, 6.02), _mat(LIGHT), PI / 2.0)
 		for blade in range(4):
 			var angle := TAU * float(blade) / 4.0
 			var blade_part := _box(parent, Vector3(0.10, 0.42, 0.16), Vector3(side * 0.78 + cos(angle) * 0.20, -0.43 + sin(angle) * 0.20, 5.90), _mat(YELLOW))
 			# BoxMesh length follows local Y; rotate it onto the radial direction from the hub.
 			blade_part.rotation.z = angle - PI / 2.0
+	# Reinforced rudder stock, balanced rudder blade and lower stern shoe.
+	_cylinder(parent, 0.10, 0.10, 0.62, Vector3(0, -0.16, 6.30), _mat(LIGHT))
 	_box(parent, Vector3(0.16, 1.10, 0.95), Vector3(0, -0.38, 6.35), _mat(DARK))
 	_box(parent, Vector3(0.10, 0.82, 0.60), Vector3(0, -0.42, 6.92), _mat(MID))
+	_box(parent, Vector3(0.22, 0.16, 0.38), Vector3(0, -0.82, 6.65), _mat(DARK))
 
 static func _johnston_deck_finish(parent: Node3D) -> void:
 	# Narrow non-slip walkways and transverse expansion seams on the Fletcher deck.
