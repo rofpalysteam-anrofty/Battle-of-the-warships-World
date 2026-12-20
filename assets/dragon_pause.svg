@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">Red dragon — development pause banner</title>
+  <desc id="desc">A stylized red dragon with slowly beating wings, glowing eyes and a flickering ember breath above a dark naval-blue background.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07111f"/><stop offset=".55" stop-color="#142338"/><stop offset="1" stop-color="#090d18"/></linearGradient>
+    <linearGradient id="scale" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff5a52"/><stop offset=".45" stop-color="#c8172d"/><stop offset="1" stop-color="#650d24"/></linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f04444"/><stop offset="1" stop-color="#5c1025"/></linearGradient>
+    <radialGradient id="ember"><stop stop-color="#fff5c2"/><stop offset=".35" stop-color="#ff8a24"/><stop offset="1" stop-color="#dc2626" stop-opacity="0"/></radialGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1200" height="360" rx="22" fill="url(#bg)"/>
+  <path d="M0 290 Q260 240 480 292 T900 280 T1200 285 V360 H0Z" fill="#0a1727"/>
+  <g opacity=".22" fill="none" stroke="#6c829b">
+    <path d="M30 310H1170M80 325H1120M170 340H1030"/>
+    <path d="M120 0V360M1080 0V360"/>
+  </g>
+  <g transform="translate(600 175)">
+    <g>
+      <animateTransform attributeName="transform" type="rotate" values="-3 0 0;5 0 0;-3 0 0" dur="3.4s" repeatCount="indefinite"/>
+      <path d="M-18 -12 C-115 -160 -250 -130 -270 -42 C-215 -72 -183 -34 -170 28 C-122 -28 -83 8 -58 52Z" fill="url(#wing)" stroke="#ff776c" stroke-width="4"/>
+      <path d="M-25 -4L-238 -102M-34 14L-204 2M-50 38L-162 66" stroke="#ff9b8e" stroke-width="3" opacity=".65"/>
+    </g>
+    <g transform="scale(-1 1)">
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="-3 0 0;5 0 0;-3 0 0" dur="3.4s" repeatCount="indefinite"/>
+        <path d="M-18 -12 C-115 -160 -250 -130 -270 -42 C-215 -72 -183 -34 -170 28 C-122 -28 -83 8 -58 52Z" fill="url(#wing)" stroke="#ff776c" stroke-width="4"/>
+        <path d="M-25 -4L-238 -102M-34 14L-204 2M-50 38L-162 66" stroke="#ff9b8e" stroke-width="3" opacity=".65"/>
+      </g>
+    </g>
+    <path d="M-125 50 C-90 8 -60 -12 -10 -5 C35 -20 88 -3 110 25 C95 62 58 78 12 72 C-30 98 -87 86 -125 50Z" fill="url(#scale)" stroke="#ff8b80" stroke-width="4"/>
+    <path d="M-112 52 C-175 92 -210 68 -225 46 C-196 110 -135 120 -87 80" fill="none" stroke="#bd2636" stroke-width="15" stroke-linecap="round"/>
+    <path d="M-14 5 C-5 -60 50 -95 104 -68 L132 -35 L115 -5 L82 5 L52 -13 L27 18Z" fill="url(#scale)" stroke="#ff8b80" stroke-width="4"/>
+    <path d="M73 -64L84 -102L99 -71L116 -96L119 -56" fill="#a8172d" stroke="#ff7569" stroke-width="3"/>
+    <path d="M113 -34L155 -21L124 -7L104 -12Z" fill="#7e1026" stroke="#ff9b8e" stroke-width="3"/>
+    <path d="M125 -42L137 -39" stroke="#ffe18a" stroke-width="5" stroke-linecap="round" filter="url(#glow)"/>
+    <path d="M-4 65L-20 94L5 82L18 104L29 73" fill="#8e1429" stroke="#f56a60" stroke-width="3"/>
+    <path d="M42 65L53 96L66 78L81 94L80 61" fill="#8e1429" stroke="#f56a60" stroke-width="3"/>
+    <g transform="translate(150 -8)">
+      <path d="M0 0 Q45 -22 92 -5 Q53 4 16 16Z" fill="url(#ember)" opacity=".95">
+        <animate attributeName="opacity" values=".45;1;.55;1;.45" dur=".8s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="scale" values=".8 1;.98 1.12;.8 1" dur=".8s" repeatCount="indefinite"/>
+      </path>
+    </g>
+  </g>
+  <g fill="#f8fafc" text-anchor="middle" font-family="Arial,Helvetica,sans-serif">
+    <text x="600" y="295" font-size="27" font-weight="700" letter-spacing="7">THE FLEET RESTS</text>
+    <text x="600" y="326" font-size="14" fill="#f87171" letter-spacing="4">DEVELOPMENT TEMPORARILY PAUSED</text>
+  </g>
+  <g fill="#fca5a5" opacity=".75">
+    <circle cx="180" cy="75" r="2"/><circle cx="1020" cy="82" r="2"/><circle cx="250" cy="205" r="2"/><circle cx="950" cy="210" r="2"/>
+  </g>
+</svg>
