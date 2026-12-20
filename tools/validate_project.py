@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lightweight checks for the Battle of the Warships project data."""
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,6 +12,45 @@ MEDICAL_FILE = ROOT / "scripts" / "medical_support.gd"
 SHIP_COMPONENTS_FILE = ROOT / "scripts" / "ship_components.gd"
 AIRCRAFT_FILE = ROOT / "scripts" / "aircraft.gd"
 SHADER_FILE = ROOT / "shaders" / "ocean.gdshader"
+
+
+
+def validate_johnston_weapon_layout(source: str) -> None:
+    """Check weapon counts, coordinates and firing directions, not just feature names."""
+    block = source.split(
+        "static func _johnston_dd557(parent: Node3D) -> void:", 1
+    )[1].split("static func _johnston_signal_details", 1)[0]
+
+    gun_positions = [
+        float(value) for value in re.findall(
+            r"_johnston_5inch_mount\(parent, Vector3\(0, 1\.18 \+ raised, (-?[0-9.]+)\), index\)",
+            block,
+        )
+    ]
+    if gun_positions != [-5.7, -3.0, 0.2, 3.45, 5.65]:
+        raise SystemExit(f"USS Johnston must have five correctly spaced 5-inch mounts: {gun_positions}")
+
+    torpedo_mounts = re.findall(
+        r"_johnston_torpedo_mount\(parent, Vector3\(0, 1\.38, (-?[0-9.]+)\), (-?1\.0)\)",
+        block,
+    )
+    if torpedo_mounts != [("-1.95", "-1.0"), ("2.95", "1.0")]:
+        raise SystemExit(f"USS Johnston torpedo banks have invalid positions/directions: {torpedo_mounts}")
+
+    aa_mounts = re.findall(
+        r"_johnston_aa_mount\(parent, Vector3\((-?[0-9.]+), 1\.(?:38|45), (-?[0-9.]+)\), (true|false), (-?1\.0)\)",
+        block,
+    )
+    if len(aa_mounts) != 6:
+        raise SystemExit(f"USS Johnston must have six AA mounts, found {len(aa_mounts)}")
+    twin_count = sum(twin == "true" for _, _, twin, _ in aa_mounts)
+    single_count = sum(twin == "false" for _, _, twin, _ in aa_mounts)
+    if (twin_count, single_count) != (2, 4):
+        raise SystemExit(f"USS Johnston AA configuration invalid: twin={twin_count}, single={single_count}")
+    for x_text, z_text, _, facing_text in aa_mounts:
+        x, z, facing = float(x_text), float(z_text), float(facing_text)
+        if abs(x) > 1.35 or not -5.5 <= z <= 5.5 or facing not in (-1.0, 1.0):
+            raise SystemExit(f"USS Johnston AA mount outside deck/firing bounds: {(x, z, facing)}")
 
 
 def main() -> None:
@@ -58,6 +98,8 @@ def main() -> None:
         raise SystemExit("All non-hospital catalogue vessels must be combat-capable")
     if any(not ship["historical_story"].strip() for ship in ships):
         raise SystemExit("Every vessel must have a historical story")
+
+    validate_johnston_weapon_layout(components_source)
 
     main_source = MAIN_FILE.read_text(encoding="utf-8")
     ship_source = SHIP_FILE.read_text(encoding="utf-8")
