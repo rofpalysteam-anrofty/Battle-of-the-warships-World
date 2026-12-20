@@ -98,11 +98,10 @@ def main() -> None:
     if any(not ship["historical_story"].strip() for ship in ships):
         raise SystemExit("Every vessel must have a historical story")
 
-    validate_johnston_weapon_layout(components_source)
-
     main_source = MAIN_FILE.read_text(encoding="utf-8")
     ship_source = SHIP_FILE.read_text(encoding="utf-8")
     components_source = SHIP_COMPONENTS_FILE.read_text(encoding="utf-8")
+    validate_johnston_weapon_layout(components_source)
     medical_source = MEDICAL_FILE.read_text(encoding="utf-8")
     shader_source = SHADER_FILE.read_text(encoding="utf-8")
     aircraft_source = AIRCRAFT_FILE.read_text(encoding="utf-8")
