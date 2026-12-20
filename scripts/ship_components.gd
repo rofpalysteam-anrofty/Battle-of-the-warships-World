@@ -285,13 +285,15 @@ static func _johnston_dd557(parent: Node3D) -> void:
 	_radar(parent, Vector3(0, 5.95, -0.05), 0.72)
 	_johnston_signal_details(parent)
 	# Two quintuple 21-inch torpedo mounts, athwartships amidships.
-	_johnston_torpedo_mount(parent, Vector3(0, 1.38, -1.95))
-	_johnston_torpedo_mount(parent, Vector3(0, 1.38, 2.95))
+	_johnston_torpedo_mount(parent, Vector3(0, 1.38, -1.95), -1.0)
+	_johnston_torpedo_mount(parent, Vector3(0, 1.38, 2.95), 1.0)
 	# Twin Bofors 40 mm mounts and single Oerlikon 20 mm positions.
-	for at in [Vector3(-1.15, 1.45, -4.25), Vector3(1.15, 1.45, 4.45)]:
-		_johnston_aa_mount(parent, at, true)
-	for at in [Vector3(-1.22, 1.38, -2.75), Vector3(1.22, 1.38, -0.75), Vector3(-1.22, 1.38, 1.15), Vector3(1.22, 1.38, 3.75)]:
-		_johnston_aa_mount(parent, at, false)
+	_johnston_aa_mount(parent, Vector3(-1.15, 1.45, -4.25), true, -1.0)
+	_johnston_aa_mount(parent, Vector3(1.15, 1.45, 4.45), true, 1.0)
+	_johnston_aa_mount(parent, Vector3(-1.22, 1.38, -2.75), false, -1.0)
+	_johnston_aa_mount(parent, Vector3(1.22, 1.38, -0.75), false, -1.0)
+	_johnston_aa_mount(parent, Vector3(-1.22, 1.38, 1.15), false, 1.0)
+	_johnston_aa_mount(parent, Vector3(1.22, 1.38, 3.75), false, 1.0)
 	# Stern depth-charge racks and K-gun throwers.
 	for side in [-1.0, 1.0]:
 		_box(parent, Vector3(0.58, 0.20, 1.15), Vector3(side * 1.18, 1.22, 5.55), _mat(DARK))
@@ -403,21 +405,24 @@ static func _johnston_5inch_mount(parent: Node3D, at: Vector3, index: int) -> vo
 	_cylinder(parent, 0.14, 0.14, 0.18, at + Vector3(0, 0.56, barrel_direction * 1.48), _mat(LIGHT), barrel_direction * PI / 2.0)
 	_box(parent, Vector3(0.22, 0.12, 0.24), at + Vector3(0, 0.92, 0.18), _mat(DARK))
 
-static func _johnston_torpedo_mount(parent: Node3D, at: Vector3) -> void:
+static func _johnston_torpedo_mount(parent: Node3D, at: Vector3, facing: float) -> void:
+	# Five longitudinal tubes; the forward and aft banks train in opposite directions.
 	_cylinder(parent, 0.48, 0.52, 0.24, at, _mat(DARK))
 	_box(parent, Vector3(1.18, 0.30, 1.35), at + Vector3(0, 0.25, 0), _mat(MID))
 	for index in range(5):
 		var x := (float(index) - 2.0) * 0.22
-		_cylinder(parent, 0.075, 0.09, 1.35, at + Vector3(x, 0.42, -0.12), _mat(DARK), PI / 2.0)
-		_cylinder(parent, 0.10, 0.10, 0.10, at + Vector3(x, 0.42, -0.78), _mat(LIGHT), PI / 2.0)
+		_cylinder(parent, 0.075, 0.09, 1.35, at + Vector3(x, 0.42, facing * 0.12), _mat(DARK), facing * PI / 2.0)
+		_cylinder(parent, 0.10, 0.10, 0.10, at + Vector3(x, 0.42, facing * 0.78), _mat(LIGHT), facing * PI / 2.0)
 
-static func _johnston_aa_mount(parent: Node3D, at: Vector3, twin: bool) -> void:
+static func _johnston_aa_mount(parent: Node3D, at: Vector3, twin: bool, facing: float) -> void:
+	# Gun barrels are aligned toward the nearest bow or stern firing arc.
 	_cylinder(parent, 0.24, 0.28, 0.24, at, _mat(DARK))
 	_box(parent, Vector3(0.55, 0.34, 0.55), at + Vector3(0, 0.28, 0), _mat(MID))
 	var barrels := 2 if twin else 1
 	for index in range(barrels):
 		var x := (float(index) - float(barrels - 1) * 0.5) * 0.18
-		_cylinder(parent, 0.045, 0.055, 0.72, at + Vector3(x, 0.52, -0.42), _mat(DARK), PI / 2.0)
+		_cylinder(parent, 0.045, 0.055, 0.72, at + Vector3(x, 0.52, facing * 0.42), _mat(DARK), facing * PI / 2.0)
+	_box(parent, Vector3(0.62, 0.07, 0.62), at + Vector3(0, 0.04, 0), _mat(LIGHT))
 
 static func _missile_destroyer(parent: Node3D) -> void:
 	_turret(parent, Vector3(0, 1.2, -5.0), 0.62, 1, 2.6)
