@@ -388,6 +388,19 @@ static func _johnston_deck_finish(parent: Node3D) -> void:
 			chain.rotation.z = PI / 2.0
 	_cylinder(parent, 0.18, 0.20, 0.20, Vector3(0, 1.17, -5.35), _mat(MID))
 	_box(parent, Vector3(0.62, 0.10, 0.22), Vector3(0, 1.28, -5.35), _mat(LIGHT))
+	# Removable safety rails around exposed deck edges, kept clear of weapons.
+	var rail_mat := _mat(Color(0.48, 0.54, 0.55), 0.72, 0.38)
+	for side in [-1.0, 1.0]:
+		for segment in [[-6.0, -4.85], [-3.65, -2.35], [0.75, 2.15], [4.75, 5.95]]:
+			var rail_start: float = segment[0]
+			var rail_end: float = segment[1]
+			var rail_length: float = rail_end - rail_start
+			var rail_mid: float = (rail_start + rail_end) * 0.5
+			for post_index in range(4):
+				var post_z := rail_start + rail_length * float(post_index) / 3.0
+				_cylinder(parent, 0.022, 0.022, 0.42, Vector3(side * 1.58, 1.31, post_z), rail_mat)
+			_box(parent, Vector3(0.035, 0.035, rail_length), Vector3(side * 1.58, 1.52, rail_mid), rail_mat)
+			_box(parent, Vector3(0.03, 0.03, rail_length), Vector3(side * 1.58, 1.39, rail_mid), rail_mat)
 
 static func _johnston_hull_finish(parent: Node3D) -> void:
 	# Twin bilge keels and reinforced side-shell access plates.
