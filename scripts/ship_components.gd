@@ -310,6 +310,8 @@ static func _johnston_dd557(parent: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		_box(parent, Vector3(0.08, 0.34, 0.52), Vector3(side * 1.73, 0.05, -5.95), _mat(DARK))
 		_box(parent, Vector3(0.07, 0.24, 0.34), Vector3(side * 1.76, 0.30, 2.15), _mat(MID))
+	_johnston_deck_finish(parent)
+	_johnston_hull_finish(parent)
 
 static func _johnston_signal_details(parent: Node3D) -> void:
 	# Additional Fletcher-class bridge and mast fittings for close-up inspection.
@@ -357,6 +359,39 @@ static func _johnston_underwater_gear(parent: Node3D) -> void:
 			blade_part.rotation.z = angle - PI / 2.0
 	_box(parent, Vector3(0.16, 1.10, 0.95), Vector3(0, -0.38, 6.35), _mat(DARK))
 	_box(parent, Vector3(0.10, 0.82, 0.60), Vector3(0, -0.42, 6.92), _mat(MID))
+
+static func _johnston_deck_finish(parent: Node3D) -> void:
+	# Narrow non-slip walkways and transverse expansion seams on the Fletcher deck.
+	var nonskid := _mat(Color(0.105, 0.135, 0.14), 0.24, 0.88)
+	var seam := _mat(Color(0.34, 0.38, 0.37), 0.52, 0.7)
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.30, 0.035, 7.8), Vector3(side * 1.43, 1.075, 0.05), nonskid)
+		for z in [-5.0, -3.7, -2.4, -1.1, 0.2, 1.5, 2.8, 4.1, 5.2]:
+			_box(parent, Vector3(0.28, 0.018, 0.035), Vector3(side * 1.43, 1.096, z), seam)
+		# Mooring bitts at the forecastle and quarterdeck.
+		for z in [-6.05, -5.55, 5.35, 5.85]:
+			_cylinder(parent, 0.075, 0.09, 0.22, Vector3(side * 1.28, 1.18, z), _mat(DARK))
+			_box(parent, Vector3(0.22, 0.055, 0.07), Vector3(side * 1.28, 1.30, z), _mat(LIGHT))
+	# Two short anchor-chain runs lead from the hawse recesses to the windlass area.
+	for side in [-1.0, 1.0]:
+		for link in range(5):
+			var chain := _cylinder(parent, 0.035, 0.035, 0.28, Vector3(side * 1.18, 1.10, -5.65 + float(link) * 0.30), _mat(DARK))
+			chain.rotation.z = PI / 2.0
+	_cylinder(parent, 0.18, 0.20, 0.20, Vector3(0, 1.17, -5.35), _mat(MID))
+	_box(parent, Vector3(0.62, 0.10, 0.22), Vector3(0, 1.28, -5.35), _mat(LIGHT))
+
+static func _johnston_hull_finish(parent: Node3D) -> void:
+	# Twin bilge keels and reinforced side-shell access plates.
+	var keel_mat := _mat(Color(0.055, 0.085, 0.095), 0.72, 0.62)
+	var plate_mat := _mat(Color(0.25, 0.30, 0.31), 0.58, 0.74)
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.10, 0.16, 8.4), Vector3(side * 1.18, -0.48, 0.05), keel_mat)
+		for z in [-4.6, -3.2, -1.8, -0.4, 1.0, 2.4, 3.8, 5.0]:
+			_box(parent, Vector3(0.045, 0.28, 0.42), Vector3(side * 1.75, 0.12, z), plate_mat)
+			_box(parent, Vector3(0.025, 0.08, 0.16), Vector3(side * 1.78, 0.12, z), _mat(DARK))
+	# Small transom reinforcement strip and centerline skeg detail.
+	_box(parent, Vector3(0.16, 0.22, 0.72), Vector3(0, -0.42, 6.18), keel_mat)
+	_box(parent, Vector3(0.08, 0.12, 0.55), Vector3(0, -0.50, 5.75), plate_mat)
 
 static func _johnston_5inch_mount(parent: Node3D, at: Vector3, index: int) -> void:
 	# The two forward mounts train toward the bow; the three aft mounts face astern.
