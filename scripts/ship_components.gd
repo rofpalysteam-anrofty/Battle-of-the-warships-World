@@ -353,7 +353,8 @@ static func _johnston_underwater_gear(parent: Node3D) -> void:
 		for blade in range(4):
 			var angle := TAU * float(blade) / 4.0
 			var blade_part := _box(parent, Vector3(0.10, 0.42, 0.16), Vector3(side * 0.78 + cos(angle) * 0.20, -0.43 + sin(angle) * 0.20, 5.90), _mat(YELLOW))
-			blade_part.rotation.z = angle
+			# BoxMesh length follows local Y; rotate it onto the radial direction from the hub.
+			blade_part.rotation.z = angle - PI / 2.0
 	_box(parent, Vector3(0.16, 1.10, 0.95), Vector3(0, -0.38, 6.35), _mat(DARK))
 	_box(parent, Vector3(0.10, 0.82, 0.60), Vector3(0, -0.42, 6.92), _mat(MID))
 
