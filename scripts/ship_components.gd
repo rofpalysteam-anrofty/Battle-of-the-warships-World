@@ -401,6 +401,18 @@ static func _johnston_hull_finish(parent: Node3D) -> void:
 	# Small transom reinforcement strip and centerline skeg detail.
 	_box(parent, Vector3(0.16, 0.22, 0.72), Vector3(0, -0.42, 6.18), keel_mat)
 	_box(parent, Vector3(0.08, 0.12, 0.55), Vector3(0, -0.50, 5.75), plate_mat)
+	# Fletcher boot-topping and anti-corrosion bands, placed on both hull sides.
+	var boot_top := _mat(Color(0.055, 0.105, 0.13), 0.38, 0.82)
+	var oxide_red := _mat(Color(0.30, 0.105, 0.085), 0.48, 0.76)
+	var upper_hull := _mat(Color(0.17, 0.22, 0.24), 0.62, 0.58)
+	for side in [-1.0, 1.0]:
+		_box(parent, Vector3(0.045, 0.11, 10.2), Vector3(side * 1.755, -0.30, 0.0), boot_top)
+		_box(parent, Vector3(0.045, 0.07, 9.8), Vector3(side * 1.765, -0.43, 0.0), oxide_red)
+		_box(parent, Vector3(0.04, 0.16, 8.8), Vector3(side * 1.745, 0.43, 0.0), upper_hull)
+		# Fine transverse plating seams follow the long destroyer hull.
+		for seam_index in range(1, 8):
+			var seam_z := -5.1 + float(seam_index) * 1.45
+			_box(parent, Vector3(0.025, 0.20, 0.035), Vector3(side * 1.785, 0.12, seam_z), plate_mat)
 
 static func _johnston_5inch_mount(parent: Node3D, at: Vector3, index: int) -> void:
 	# The two forward mounts train toward the bow; the three aft mounts face astern.
