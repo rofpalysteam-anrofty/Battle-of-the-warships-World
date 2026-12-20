@@ -65,6 +65,8 @@ def main() -> None:
     medical_source = MEDICAL_FILE.read_text(encoding="utf-8")
     shader_source = SHADER_FILE.read_text(encoding="utf-8")
     aircraft_source = AIRCRAFT_FILE.read_text(encoding="utf-8")
+    johnston_block = components_source.split("static func _johnston_dd557(parent: Node3D) -> void:", 1)[1].split("static func _johnston_signal_details", 1)[0]
+    johnston_signal_block = components_source.split("static func _johnston_signal_details(parent: Node3D) -> void:", 1)[1].split("static func _johnston_underwater_gear", 1)[0]
     checks = {
         "profile loader": "_load_ship_profiles()" in main_source,
         "historical vessel metadata": all(key in ships[0] for key in ("country", "vessel_type", "war_context", "historical_story", "combat_capable")),
@@ -83,6 +85,8 @@ def main() -> None:
         "ship model rebuild": "func _rebuild_model()" in ship_source,
         "modular procedural shipyard": "ShipComponents.build(self, ship_type, ship_class, is_player, ship_name)" in ship_source and "static func build(parent: Node3D" in components_source and "static func _johnston_dd557(parent: Node3D)" in components_source,
         "USS Johnston close-up bridge and signal details": "static func _johnston_signal_details(parent: Node3D) -> void:" in components_source and "_johnston_signal_details(parent)" in components_source,
+        "USS Johnston dedicated single bridge and mast assembly": 'if vessel_name != "USS Johnston (DD-557)":' in components_source and "_bridge(parent, role, era)" in components_source and "_bridge(" not in johnston_block and johnston_block.count("_mast(parent,") == 1 and johnston_block.count("_radar(parent,") == 1,
+        "USS Johnston signal details do not duplicate mast or radar": johnston_block.count("_johnston_signal_details(parent)") == 1 and "_mast(" not in johnston_signal_block and "_radar(" not in johnston_signal_block,
         "USS Johnston hull plating and scuppers": "Fletcher-class hull strakes, access plates and scupper openings" in components_source and "opening_index in range(9)" in components_source,
         "USS Johnston five 5-inch mounts and bow/stern training": "var gun_positions := [-5.7, -3.0, 0.2, 3.45, 5.65]" in components_source and "for index in range(gun_positions.size()):" in components_source and "_johnston_5inch_mount(parent, Vector3(0, 1.18 + raised, z), index)" in components_source and "var barrel_direction := -1.0 if index < 2 else 1.0" in components_source and "barrel_direction * PI / 2.0" in components_source,
         "USS Johnston twin quintuple torpedo mounts": components_source.count("_johnston_torpedo_mount(parent, Vector3(") == 2 and "for index in range(5):" in components_source and "var x := (float(index) - 2.0) * 0.22" in components_source,
