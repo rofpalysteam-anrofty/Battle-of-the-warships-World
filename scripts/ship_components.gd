@@ -404,6 +404,13 @@ static func _johnston_5inch_mount(parent: Node3D, at: Vector3, index: int) -> vo
 	_cylinder(parent, 0.105, 0.13, 1.52, at + Vector3(0, 0.56, barrel_direction * 0.88), _mat(DARK), barrel_direction * PI / 2.0)
 	_cylinder(parent, 0.14, 0.14, 0.18, at + Vector3(0, 0.56, barrel_direction * 1.48), _mat(LIGHT), barrel_direction * PI / 2.0)
 	_box(parent, Vector3(0.22, 0.12, 0.24), at + Vector3(0, 0.92, 0.18), _mat(DARK))
+	# Sloped side cheeks, rear access panel and compact optical sight.
+	for side in [-1.0, 1.0]:
+		var cheek := _box(parent, Vector3(0.075, 0.42, 0.72), at + Vector3(side * 0.43, 0.50, 0.08), _mat(LIGHT))
+		cheek.rotation.x = side * -0.10
+		_cylinder(parent, 0.12, 0.12, 0.10, at + Vector3(side * 0.48, 0.55, 0.10), _mat(DARK), PI / 2.0)
+	_box(parent, Vector3(0.38, 0.28, 0.06), at + Vector3(0, 0.42, 0.53), _mat(DARK))
+	_box(parent, Vector3(0.10, 0.08, 0.18), at + Vector3(0, 0.98, 0.35), _mat(YELLOW))
 
 static func _johnston_torpedo_mount(parent: Node3D, at: Vector3, facing: float) -> void:
 	# Five longitudinal tubes; the forward and aft banks train in opposite directions.
@@ -423,6 +430,10 @@ static func _johnston_aa_mount(parent: Node3D, at: Vector3, twin: bool, facing: 
 		var x := (float(index) - float(barrels - 1) * 0.5) * 0.18
 		_cylinder(parent, 0.045, 0.055, 0.72, at + Vector3(x, 0.52, facing * 0.42), _mat(DARK), facing * PI / 2.0)
 	_box(parent, Vector3(0.62, 0.07, 0.62), at + Vector3(0, 0.04, 0), _mat(LIGHT))
+	# Open gun shield and simple ring sight, kept clear of the barrel muzzles.
+	_box(parent, Vector3(0.58, 0.30, 0.07), at + Vector3(0, 0.42, -facing * 0.25), _mat(LIGHT))
+	_box(parent, Vector3(0.08, 0.18, 0.08), at + Vector3(0, 0.76, facing * 0.05), _mat(DARK))
+	_cylinder(parent, 0.035, 0.035, 0.12, at + Vector3(0, 0.72, facing * 0.16), _mat(YELLOW), PI / 2.0)
 
 static func _missile_destroyer(parent: Node3D) -> void:
 	_turret(parent, Vector3(0, 1.2, -5.0), 0.62, 1, 2.6)
